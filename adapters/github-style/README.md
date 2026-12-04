@@ -287,3 +287,9 @@ real vocabulary) and the usual `workflow_run` `completed` delivery.
 
 Issues, PRs, and workflow runs are seeded for `octocat/hello-world`. New records
 created via POST persist for the server's lifetime.
+
+## OAuth app sign-in
+
+`GET /login/oauth/authorize` auto-approves a synthetic user and returns a single-use code bound to the client and redirect URI. PKCE uses `S256`. The callback preserves other query parameters and supplies one `code` and one `state`.
+
+`POST /login/oauth/access_token` exchanges the code using the mock client secret `synthetic-secret`. `GET /user` and `GET /user/emails` accept the resulting token. The profile has a private email, so clients can look up the verified primary address separately. OAuth tokens use the adapter's credential registry. Client registration, refresh, revocation, and scope enforcement are outside this simulation.

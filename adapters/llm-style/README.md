@@ -37,8 +37,9 @@ This guarantees test stability — no randomness, no model, no network. Tests as
 `choices[0].message.content` (OpenAI) or `content[0].text` (Anthropic) will always pass
 with the same input.
 
-If the request sets `stream: true` (OpenAI only), the response is a single SSE data
-chunk followed by `data: [DONE]`.
+If the request sets `stream: true`, OpenAI returns one SSE data chunk followed by `data: [DONE]`; Anthropic returns its message-start, content-block, message-delta, and message-stop SSE events.
+
+`GET /v1/models` returns the Anthropic model-list envelope when the client sends `anthropic-version` or the legacy `x-api-key` header.
 
 ## Endpoints
 
@@ -53,7 +54,7 @@ Any unmatched route returns `404`.
 ## Auth
 
 - **OpenAI endpoints:** `Authorization: Bearer <key>`.
-- **Anthropic endpoints:** `x-api-key: <key>` header (plus `anthropic-version`).
+- **Anthropic endpoints:** `Authorization: Bearer <key>` or legacy `x-api-key: <key>`, with `anthropic-version` for current clients.
 
 Keys are **validated** against the adapter's key store: only a known,
 unexpired key is accepted (OpenAI/Anthropic API keys do not expire; stored

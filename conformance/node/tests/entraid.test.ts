@@ -106,13 +106,25 @@ describe("@microsoft/microsoft-graph-client against entra-id-style", () => {
           false,
           ["verify"],
         );
-        const signatureOk = await crypto.subtle.verify(
-          "RSASSA-PKCS1-v1_5",
-          verifyKey,
-          b64urlToBytes(js),
-          new TextEncoder().encode(`${jh}.${jp}`),
-        );
-        expect(signatureOk).toBe(true);
+        const verifySignature = (header: string, payload: string, sig: string) =>
+          crypto.subtle.verify(
+            "RSASSA-PKCS1-v1_5",
+            verifyKey,
+            b64urlToBytes(sig),
+            new TextEncoder().encode(`${header}.${payload}`),
+          );
+        expect(await verifySignature(jh, jp, js)).toBe(true);
+
+        // ===== OIDC id_token verifies against the published JWKS =====
+        expect(tokens.id_token).toBeTruthy();
+        const [ih, ip, is] = tokens.id_token.split(".");
+        expect(b64urlToJson(ih)).toMatchObject({ alg: "RS256", kid: jwk.kid });
+        expect(await verifySignature(ih, ip, is)).toBe(true);
+        const identity = b64urlToJson(ip);
+        expect(identity).toMatchObject({ aud: clientId, iss: claims.iss, tid: "mock-tenant" });
+        for (const name of ["oid", "sub", "email"]) {
+          expect(identity[name]).toBeTruthy();
+        }
 
         // ===== authProvider feeds the SDK; /v1.0/me resolves the token's user =====
         const rebase = (base: string): Middleware => {

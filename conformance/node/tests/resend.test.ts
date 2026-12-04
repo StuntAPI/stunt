@@ -38,6 +38,21 @@ describe("resend-node against resend-style", () => {
         expect(list.error).toBeNull();
         expect((list.data?.data ?? []).some((m) => m.id === id)).toBe(true);
 
+        // ===== batch.send returns an ID for each message =====
+        const batch = await resend.batch.send([
+          { from: "conf@example.test", to: ["sink@example.test"], subject: "First", text: "One" },
+          { from: "conf@example.test", to: ["sink@example.test"], subject: "Second", text: "Two" },
+        ]);
+        expect(batch.error).toBeNull();
+        const batchIds = batch.data?.data.map((email) => email.id);
+        expect(batchIds).toHaveLength(2);
+        expect(new Set(batchIds).size).toBe(2);
+
+        // ===== domains.list returns an authenticated empty page =====
+        const domains = await resend.domains.list();
+        expect(domains.error).toBeNull();
+        expect(domains.data?.data).toEqual([]);
+
         // ===== delivery state derives on read (sent -> delivered) =====
         await Bun.sleep(3200); // delivered derives at +3s
         const after = await resend.emails.get(id);

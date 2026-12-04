@@ -31,6 +31,9 @@ integration testing without a real AWS account:
   `ListMultipartUploads` is not implemented, a client that has lost an upload
   id cannot discover which upload is blocking the delete — `stunt reset
   aws-s3-style` clears the service state.
+- **Head bucket:** `HEAD /{bucket}` verifies SigV4 and bucket existence.
+- **Copy object:** `PUT /{bucket}/{key}` with `x-amz-copy-source` copies bytes, content type and user metadata; `x-amz-metadata-directive: REPLACE` replaces metadata.
+- **Batch delete:** `POST /{bucket}?delete` deletes up to 1000 keys from the SDK XML envelope; missing keys succeed and `Quiet` suppresses successful entries.
 - **Upload object:** `PUT /{bucket}/{key}` (body = object content) → `200` with `ETag`.
 - **Download object:** `GET /{bucket}/{key}` → `200` with raw body.
 - **Object metadata:** `HEAD /{bucket}/{key}` → `200` with `Content-Length`, `ETag`, `Last-Modified`.
@@ -359,3 +362,9 @@ api:
   name: "Amazon S3 API"
   version: "2006-03-01"
 ```
+
+CopyObject rejects source conditions and source version selection with `NotImplemented`. Tagging, ACL, and encryption options are outside this simulation.
+
+DeleteObjects validates the entire SDK Object/Key XML envelope before deleting anything. Keys support named XML entities and numeric character references, including carriage returns and line feeds. Send a valid `Content-MD5` or the SDK's `x-amz-checksum-crc32`. Namespace prefixes and fields beyond Key on each Object are outside this simulation.
+
+Presigned PUT accepts CRC32 checksum query parameters for SDK compatibility without verifying the checksum value.

@@ -6,8 +6,10 @@ import (
 	"crypto/sha1"
 	"crypto/sha256"
 	"encoding/base64"
+	"encoding/binary"
 	"encoding/hex"
 	"fmt"
+	"hash/crc32"
 	"strings"
 
 	sk "go.starlark.net/starlark"
@@ -37,7 +39,8 @@ var cryptoModule = &starlarkstruct.Module{
 		// md5 exists for PROTOCOL CHECKSUMS only (SQS MD5OfMessage etc.) —
 		// providers validate it client-side; it is not a security primitive
 		// and adapters must not use it for signatures.
-		"md5": sk.NewBuiltin("crypto.md5", md5Hash),
+		"md5":   sk.NewBuiltin("crypto.md5", md5Hash),
+		"crc32": sk.NewBuiltin("crypto.crc32", crc32Checksum),
 		// md5_hex_concat exists for S3 MPU ETag composition only
 		// (MD5 over concatenated part-MD5 binaries; handler appends -N).
 		// Same compat-checksum charter as md5: never auth/integrity.
@@ -121,6 +124,20 @@ func md5Hash(_ *sk.Thread, b *sk.Builtin, args sk.Tuple, kwargs []sk.Tuple) (sk.
 	}
 	sum := md5.Sum([]byte(data))
 	out, err := encodeDigest(sum[:], encoding)
+	if err != nil {
+		return nil, err
+	}
+	return sk.String(out), nil
+}
+
+func crc32Checksum(_ *sk.Thread, b *sk.Builtin, args sk.Tuple, kwargs []sk.Tuple) (sk.Value, error) {
+	var data, encoding string
+	if err := sk.UnpackArgs(b.Name(), args, kwargs, "data", &data, "encoding?", &encoding); err != nil {
+		return nil, err
+	}
+	var digest [4]byte
+	binary.BigEndian.PutUint32(digest[:], crc32.ChecksumIEEE([]byte(data)))
+	out, err := encodeDigest(digest[:], encoding)
 	if err != nil {
 		return nil, err
 	}

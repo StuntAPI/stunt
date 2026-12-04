@@ -61,25 +61,14 @@ def _require_bearer(req):
         },
     })
 
-# _require_api_key validates the x-api-key header (used by Anthropic)
-# against the KV store.
-# Returns None if authorized, or an error-response dict if not.
-# Note: Go's net/http canonicalizes header names, so "x-api-key" becomes
-# "X-Api-Key". We check both forms.
+# Anthropic accepts the new bearer format and the legacy x-api-key header.
 def _require_api_key(req):
-    headers = req.get("headers")
-    if headers == None:
-        headers = {}
-    key = headers.get("X-Api-Key", "")
-    if key == None or key == "":
-        key = headers.get("x-api-key", "")
-    if key == None:
-        key = ""
+    key = _bearer(req) or req.headers.get("x-api-key", "")
     if _key_is_valid(key):
         return None
     msg = "Invalid API key provided."
     if key == "":
-        msg = "x-api-key header is required."
+        msg = "Provide an API key in Authorization: Bearer or x-api-key."
     return respond(401, {
         "type": "error",
         "error": {

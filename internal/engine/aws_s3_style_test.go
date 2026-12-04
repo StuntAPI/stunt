@@ -6,6 +6,7 @@ import (
 	"crypto/hmac"
 	"crypto/md5"
 	"crypto/sha256"
+	"encoding/base64"
 	"encoding/hex"
 	"encoding/xml"
 	"fmt"
@@ -1845,8 +1846,8 @@ func TestAWSS3SubresourcesDoNotTouchTheBucket(t *testing.T) {
 	base := addrs["s3"]
 	now := time.Now()
 
-	if _, status := s3Put(t, base+"/guard", nil, now); status != 200 {
-		t.Fatalf("create bucket -> status %d, want 200", status)
+	if body, status := s3Put(t, base+"/guard", nil, now); status != 200 {
+		t.Fatalf("create bucket -> status %d, want 200: %s", status, body)
 	}
 	if _, status := s3Put(t, base+"/guard/keep.txt", []byte("hello"), now); status != 200 {
 		t.Fatalf("put object -> status %d, want 200", status)
@@ -1885,10 +1886,61 @@ func TestAWSS3SubresourcesDoNotTouchTheBucket(t *testing.T) {
 		}
 	}
 
-	// POST ?delete is S3's multi-object delete, unimplemented here.
-	body, status := s3Post(t, base+"/guard?delete", []byte("<Delete/>"), now)
-	if status != 501 || !strings.Contains(body, "NotImplemented") {
-		t.Fatalf("POST ?delete -> status %d, want 501 NotImplemented; body %s", status, body)
+	if _, status := s3Do(t, s3SignedReq(t, "HEAD", base+"/guard?policy", nil, now, awsStyleAccessKey, awsStyleSecretKey)); status != 501 {
+		t.Errorf("HEAD ?policy = %d, want 501", status)
+	}
+
+	for _, source := range []string{"guard/keep.txt?versionId=null", "guard/keep.txt"} {
+		req := s3SignedReq(t, "PUT", base+"/guard/copy.txt", nil, now, awsStyleAccessKey, awsStyleSecretKey)
+		req.Header.Set("x-amz-copy-source", source)
+		if source == "guard/keep.txt" {
+			req.Header.Set("x-amz-copy-source-if-none-match", awsMD5Hex([]byte("hello")))
+		}
+		if body, status := s3Do(t, req); status != 501 || !strings.Contains(body, "NotImplemented") {
+			t.Errorf("unsupported copy %q = %d: %s", source, status, body)
+		}
+	}
+	if _, status := s3Get(t, base+"/guard/copy.txt", now); status != 404 {
+		t.Errorf("unsupported copy wrote destination, GET = %d", status)
+	}
+
+	key := "line\rline\nline\né"
+	keyURL := base + "/guard/" + url.PathEscape(key)
+	if body, status := s3Put(t, keyURL, []byte("newlines"), now); status != 200 {
+		t.Fatalf("put newline key = %d: %s", status, body)
+	}
+	for _, tc := range []struct {
+		name, raw, checksum, code string
+		status                    int
+	}{
+		{"empty", "<Delete/>", "valid", "MalformedXML", 400},
+		{"outside root", "<Delete><Object><Key>keep.txt</Key></Object></Delete><Object><Key>keep.txt</Key></Object>", "valid", "MalformedXML", 400},
+		{"nested object", "<Delete><Other><Object><Key>keep.txt</Key></Object></Other></Delete>", "valid", "MalformedXML", 400},
+		{"missing checksum", "<Delete><Object><Key>keep.txt</Key></Object></Delete>", "", "MissingContentMD5", 400},
+		{"wrong checksum", "<Delete><Object><Key>keep.txt</Key></Object></Delete>", "1B2M2Y8AsgTpgAmY7PhCfg==", "BadDigest", 400},
+		{"character references", "<Delete><Object><Key>line&#13;line&#10;line&#x0A;&#xE9;</Key></Object></Delete>", "valid", "Deleted", 200},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			raw := []byte(tc.raw)
+			req := s3SignedReq(t, "POST", base+"/guard?delete", raw, now, awsStyleAccessKey, awsStyleSecretKey)
+			switch tc.checksum {
+			case "valid":
+				digest := md5.Sum(raw)
+				req.Header.Set("Content-MD5", base64.StdEncoding.EncodeToString(digest[:]))
+			case "":
+			default:
+				req.Header.Set("Content-MD5", tc.checksum)
+			}
+			if body, status := s3Do(t, req); status != tc.status || !strings.Contains(body, tc.code) {
+				t.Errorf("batch delete = %d: %s, want %d %s", status, body, tc.status, tc.code)
+			}
+			if _, status := s3Get(t, base+"/guard/keep.txt", now); status != 200 {
+				t.Errorf("keep.txt was removed, GET = %d", status)
+			}
+		})
+	}
+	if _, status := s3Get(t, keyURL, now); status != 404 {
+		t.Errorf("newline key was not removed, GET = %d", status)
 	}
 
 	// A real create/delete still works.
@@ -2313,7 +2365,7 @@ func TestAWSS3XIdMustNameAnImplementedOperation(t *testing.T) {
 
 	// Operations the adapter does not implement, on both mutating verbs.
 	for _, op := range []string{
-		"CopyObject", "RestoreObject", "SelectObjectContent", "PutObjectLegalHold",
+		"RestoreObject", "SelectObjectContent", "PutObjectLegalHold",
 		"GetObjectAttributes", "PutObjectTagging", "UploadPartCopy", "ObjectLockToken",
 	} {
 		if body, status := s3Put(t, base+"/xid/keep.txt?x-id="+op, []byte("OVERWRITTEN"), now); status != 501 {
