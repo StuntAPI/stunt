@@ -2,6 +2,7 @@ package engine
 
 import (
 	"context"
+	"crypto/sha256"
 	"encoding/base64"
 	"encoding/json"
 	"html"
@@ -45,6 +46,22 @@ func TestSocialOAuthModernClients(t *testing.T) {
 			base := socialAdapter(t, tc.name)
 			redirect := "http://localhost:3000/callback"
 			q := url.Values{"client_id": {"synthetic-client"}, "redirect_uri": {redirect}, "state": {"synthetic-state"}, "response_type": {"code"}, "scope": {"openid email profile offline_access"}, "code_challenge": {"synthetic-verifier"}, "code_challenge_method": {"plain"}}
+			verifier := q.Get("code_challenge")
+			if tc.name == "github-style" {
+				redirect += "?%63ode=old&state=old&next=%2Fsettings"
+				q.Set("redirect_uri", redirect)
+				q.Set("state", "state&next=✓#")
+				plain := googleGetNoRedirect(t, base+tc.authorize+"?"+q.Encode())
+				plain.Body.Close()
+				if plain.StatusCode != 400 {
+					t.Errorf("GitHub plain PKCE = %d, want 400", plain.StatusCode)
+				}
+				verifier = strings.Repeat("synthetic-verifier", 3)
+				digest := sha256.Sum256([]byte(verifier))
+				q.Set("code_challenge", base64.RawURLEncoding.EncodeToString(digest[:]))
+				q.Set("code_challenge_method", "S256")
+				q.Set("scope", "read:user user:email")
+			}
 			response := googleGetNoRedirect(t, base+tc.authorize+"?"+q.Encode())
 			response.Body.Close()
 			if response.StatusCode != 302 {
@@ -54,16 +71,34 @@ func TestSocialOAuthModernClients(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			if callback.Query().Get("state") != "synthetic-state" {
+			if callback.Query().Get("state") != q.Get("state") {
 				t.Fatal("state did not round trip")
 			}
-			form := url.Values{"grant_type": {"authorization_code"}, "client_id": {"synthetic-client"}, "client_secret": {"synthetic-secret"}, "redirect_uri": {redirect}, "code": {callback.Query().Get("code")}, "code_verifier": {"synthetic-verifier"}}
+			if tc.name == "github-style" {
+				params := callback.Query()
+				if len(params["code"]) != 1 || params.Get("code") == "old" || len(params["state"]) != 1 || params.Get("next") != "/settings" {
+					t.Fatalf("unexpected callback query: %v", params)
+				}
+			}
+			form := url.Values{"grant_type": {"authorization_code"}, "client_id": {"synthetic-client"}, "client_secret": {"synthetic-secret"}, "redirect_uri": {redirect}, "code": {callback.Query().Get("code")}, "code_verifier": {verifier}}
 			if tc.name == "github-style" {
 				form.Set("code_verifier", "wrong-verifier")
 				if body, status := googlePostForm(t, base+tc.token, form); status != 400 {
 					t.Fatalf("wrong PKCE verifier = %d: %s", status, body)
 				}
-				form.Set("code_verifier", "synthetic-verifier")
+				form.Set("code_verifier", verifier)
+				for _, field := range []string{"client_id", "client_secret", "redirect_uri"} {
+					original := form.Get(field)
+					form.Set(field, "wrong-"+original)
+					want := "incorrect_client_credentials"
+					if field == "redirect_uri" {
+						want = "redirect_uri_mismatch"
+					}
+					if body, status := googlePostForm(t, base+tc.token, form); status != 400 || !strings.Contains(body, want) {
+						t.Fatalf("wrong %s = %d: %s, want %s", field, status, body, want)
+					}
+					form.Set(field, original)
+				}
 			}
 			body, status := googlePostForm(t, base+tc.token, form)
 			if status != 200 {
@@ -108,6 +143,22 @@ func TestSocialOAuthModernClients(t *testing.T) {
 					resp.Body.Close()
 					if resp.StatusCode != 200 {
 						t.Fatalf("%s = %d: %s", route, resp.StatusCode, raw)
+					}
+					switch route {
+					case "/user":
+						var user struct {
+							ID        int    `json:"id"`
+							Login     string `json:"login"`
+							Name      string `json:"name"`
+							AvatarURL string `json:"avatar_url"`
+						}
+						if err := json.Unmarshal(raw, &user); err != nil || user.ID != 1 || user.Login != "stunt-user-1" || user.Name != "Stunt User 1" || !strings.HasSuffix(user.AvatarURL, "/1") {
+							t.Fatalf("unexpected GitHub profile: %s (%v)", raw, err)
+						}
+					case "/user/emails":
+						if !strings.Contains(string(raw), "stunt-user-1@example.test") {
+							t.Fatalf("unexpected GitHub email: %s", raw)
+						}
 					}
 					bad := googleGetNoRedirect(t, base+route)
 					bad.Body.Close()

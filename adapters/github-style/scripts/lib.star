@@ -118,7 +118,7 @@ def _gh_event_payload(repo_key, action, subject, obj):
 #
 # Minted and well-known credentials live in the "github" KV namespace:
 #   tok:<token>  -> expiry unix seconds (string)
-#   kind:<token> -> "jwt" | "install" | "pat"
+#   kind:<token> -> "jwt" | "install" | "pat" | "oauth"
 # on_create_installation_token (app.star) registers every ghs_ token it
 # mints with GitHub's real 1-hour TTL; static test credentials are seeded
 # below with a far-future expiry.
@@ -129,6 +129,7 @@ def _gh_event_payload(repo_key, action, subject, obj):
 _TEST_APP_JWT = "mock-app-jwt-token"
 _TEST_PAT = "ghp_pat_token_mock"
 _TEST_PAT_SIGTEST = "ghp_signature_test"
+_TEST_OAUTH_CLIENT_SECRET = "synthetic-secret"
 
 # GitHub installation tokens expire after 1 hour (real TTL). Static test
 # credentials get a far-future expiry computed at runtime.
@@ -169,7 +170,7 @@ def _credential_valid(token, kind):
     return True
 
 # _require_auth validates the Authorization header. Accepts:
-#   "Bearer <jwt_or_ghs_token>" — GitHub App JWT or installation token
+#   "Bearer <token>" — GitHub App JWT, installation token, or OAuth token
 #   "token <ghp_token>"         — Personal Access Token (PAT)
 # The credential must be known (minted via the installation token exchange
 # or one of the seeded static test credentials) and unexpired. Returns None
