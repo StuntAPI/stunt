@@ -1,6 +1,6 @@
 # Anthropic-compatible messages handler.
 #
-# POST /v1/messages (x-api-key + anthropic-version; JSON {model, max_tokens,
+# POST /v1/messages (API key + anthropic-version; JSON {model, max_tokens,
 #   messages}) -> 200 Anthropic messages response.
 #
 # DETERMINISTIC RESPONSE POLICY:

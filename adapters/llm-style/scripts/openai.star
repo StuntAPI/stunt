@@ -70,7 +70,7 @@ def on_chat_completions(req):
 # last object returned). The response carries the OpenAI-canonical has_more
 # flag; the client passes the last id back as `after` to fetch the next page.
 def on_list_models(req):
-    if req.headers.get("x-api-key", "") != "":
+    if req.headers.get("anthropic-version", "") or req.headers.get("x-api-key", ""):
         err = _require_api_key(req)
         if err != None:
             return err
