@@ -363,4 +363,8 @@ api:
   version: "2006-03-01"
 ```
 
-CopyObject does not implement source conditions, version selection, tagging, ACL or encryption options. DeleteObjects supports the SDK Object/Key XML envelope; namespace-prefixed elements and numeric character references beyond the five XML entities are unsupported. Presigned PUT CRC32 checksum query parameters are accepted for SDK compatibility; checksum values are not verified.
+CopyObject rejects source conditions and source version selection with `NotImplemented`. Tagging, ACL, and encryption options are outside this simulation.
+
+DeleteObjects validates the entire SDK Object/Key XML envelope before deleting anything. Keys support named XML entities and numeric character references, including carriage returns and line feeds. Send a valid `Content-MD5` or the SDK's `x-amz-checksum-crc32`. Namespace prefixes and fields beyond Key on each Object are outside this simulation.
+
+Presigned PUT accepts CRC32 checksum query parameters for SDK compatibility without verifying the checksum value.

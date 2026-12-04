@@ -500,7 +500,14 @@ def _no_such_key(bucket, key):
 # CopyObject returns XML even though both ordinary PUT and copy use PUT.
 def _copy_object(req, bucket, key):
     headers = req.get("headers", {})
-    source = _copy_source_decode(headers.get("x-amz-copy-source", ""))
+    raw_source, delimiter, _ = headers.get("x-amz-copy-source", "").partition("?")
+    # Split the subresource before decoding so %3F stays part of an object key.
+    if delimiter:
+        return _xml_error("NotImplemented", "Copy source subresources are not implemented", _xml_escape(bucket), 501)
+    for condition in ["if-match", "if-none-match", "if-modified-since", "if-unmodified-since"]:
+        if headers.get("x-amz-copy-source-" + condition) != None:
+            return _xml_error("NotImplemented", "Copy source conditions are not implemented", _xml_escape(bucket), 501)
+    source = _copy_source_decode(raw_source)
     if source == None:
         return _invalid_argument("x-amz-copy-source", "", "Invalid copy source")
     if source.startswith("/"):

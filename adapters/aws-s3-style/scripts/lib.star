@@ -853,13 +853,9 @@ _PRESIGNED_AUTH_PARAMS = [
     "x-amz-content-sha256",
 ]
 
-# _reject_bucket_query rejects ANY query parameter on the bucket-level mutating
-# routes. Real S3's PutBucket and DeleteBucket take none: a bucket subresource is
-# selected by GET, or by POST for DeleteObjects. So on a mutating route any
-# parameter at all is an unimplemented subresource call, and rejecting all of
-# them is fail-closed — a denylist would let one token added to S3 later
-# silently re-open bucket creation or destruction. Presigned-auth parameters are
-# exempt because they authenticate the request rather than select a subresource.
+# HeadBucket, PutBucket, and DeleteBucket have no modeled subresource
+# selectors. Fail closed so a subresource cannot fall through to a bucket
+# operation. Presigned-auth parameters authenticate the request.
 def _reject_bucket_query(req, bucket):
     query = req.get("query")
     if query == None:
@@ -876,7 +872,7 @@ def _reject_bucket_query(req, bucket):
             # parameters; returning here would let a real subresource that
             # happens to sort after it through unchecked.
             continue
-        return _xml_error("NotImplemented", "The bucket subresource " + k + " is not implemented by this simulator. PutBucket and DeleteBucket take no query parameters in real S3.", _xml_escape(bucket), 501)
+        return _xml_error("NotImplemented", "The bucket subresource " + k + " is not implemented by this simulator. This bucket operation takes no subresource parameters.", _xml_escape(bucket), 501)
     return None
 
 # Query parameters a real S3 client may legitimately send on the object write
@@ -1327,80 +1323,32 @@ def _xml_tag_text(s, tag):
         return ""
     return s[start:end]
 
-# _decimal_ref parses a decimal character reference body (the digits after `&#`),
-# returning -1 when it is not one.
-def _decimal_ref(digits):
-    if digits == "":
-        return -1
-    n = 0
-    for i in range(len(digits)):
-        ch = digits[i]
-        if ch < "0" or ch > "9":
-            return -1
-        n = n * 10 + _to_int(ch)
-    return n
-
-# _xml_unescape decodes the five XML predefined entities. Needed because
-# several SDK XML serializers escape the double quotes around an ETag as a
-# numeric or named character reference — Go's encoding/xml emits `&#34;` and
-# .NET's XmlWriter emits `&quot;` — so an ETag read straight out of the request
-# body would otherwise never match the stored one and Complete would answer
-# 400 InvalidPart. Numeric references for the other four are decoded too.
-def _xml_unescape(s):
+# Decode each reference once. Multipart ETags use named and numeric quotes;
+# object keys can also contain numeric references for line endings and Unicode.
+def _xml_unescape(s, strict = False):
     if s == None:
         return ""
-    out = ""
-    i = 0
-    n = len(s)
-    while i < n:
-        ch = s[i]
-        if ch != "&":
-            out = out + ch
-            i = i + 1
-            continue
-        semi = s.find(";", i)
-        # A named or numeric reference is short; anything longer is a bare
-        # ampersand in the text.
-        if semi < 0 or semi - i > 10:
-            out = out + ch
-            i = i + 1
-            continue
-        ent = s[i + 1:semi]
-        if ent == "quot":
-            out = out + '"'
-        elif ent == "amp":
-            out = out + "&"
-        elif ent == "apos":
-            out = out + "'"
-        elif ent == "lt":
-            out = out + "<"
-        elif ent == "gt":
-            out = out + ">"
-        elif _has_prefix(ent, "#"):
-            digits = ent[1:]
-            cp = _decimal_ref(digits)
-            if cp == 34:
-                out = out + '"'
-            elif cp == 38:
-                out = out + "&"
-            elif cp == 39:
-                out = out + "'"
-            elif cp == 60:
-                out = out + "<"
-            elif cp == 62:
-                out = out + ">"
-            else:
-                out = out + ch
-                i = i + 1
-                continue
-            i = semi + 1
-            continue
+    entities = {"quot": '"', "amp": "&", "apos": "'", "lt": "<", "gt": ">"}
+    parts = s.split("&")
+    out = [parts[0]]
+    for part in parts[1:]:
+        ent, semi, rest = part.partition(";")
+        value = entities.get(ent) if semi else None
+        if semi and ent.startswith("#"):
+            digits = ent[2:] if ent.startswith("#x") else ent[1:]
+            significant = digits.lstrip("0") or "0"
+            alphabet = "0123456789abcdefABCDEF" if ent.startswith("#x") else "0123456789"
+            if digits and len(significant) <= 7 and all([c in alphabet for c in digits.elems()]):
+                cp = int(significant, 16 if ent.startswith("#x") else 10)
+                if cp in [9, 10, 13] or (32 <= cp and cp <= 0xD7FF) or (0xE000 <= cp and cp <= 0xFFFD) or (0x10000 <= cp and cp <= 0x10FFFF):
+                    value = chr(cp)
+        if value == None:
+            if strict:
+                return None
+            out.append("&" + part)
         else:
-            out = out + ch
-            i = i + 1
-            continue
-        i = semi + 1
-    return out
+            out.append(value + rest)
+    return "".join(out)
 
 # _strip_quotes normalizes an ETag for comparison: XML-unescapes it, then
 # removes every double quote. Clients echo the ETag quoted, unquoted, or
@@ -1919,8 +1867,53 @@ def _delete_stored_object(bucket, key):
         if bid:
             store_blob("s3-objects").delete(bid)
 
-# DeleteObjects accepts the same SDK XML envelope as multipart completion.
-# Validate the entire key list before mutating anything.
+# Parse the SDK's Delete/Quiet/Object/Key envelope before touching stored data.
+# Accept the default S3 namespace or the same unqualified elements.
+def _parse_delete_objects(raw):
+    remaining = raw.strip()
+    if remaining.startswith("<?xml "):
+        _, decl_end, remaining = remaining.partition("?>")
+        if not decl_end:
+            return None
+        remaining = remaining.lstrip()
+    root, end, remaining = remaining.partition(">")
+    if not end or root not in ["<Delete", '<Delete xmlns="http://s3.amazonaws.com/doc/2006-03-01/"', "<Delete xmlns='http://s3.amazonaws.com/doc/2006-03-01/'"] or not remaining.endswith("</Delete>"):
+        return None
+
+    remaining = remaining[:-len("</Delete>")].strip()
+    keys = []
+    quiet = None
+    unsupported = False
+    while remaining:
+        if remaining.startswith("<Quiet>") and quiet == None:
+            value, end, remaining = remaining[len("<Quiet>"):].partition("</Quiet>")
+            value = value.strip()
+            if not end or value not in ["true", "false", "1", "0"]:
+                return None
+            quiet = value in ["true", "1"]
+        elif remaining.startswith("<Object>"):
+            fields, end, remaining = remaining[len("<Object>"):].partition("</Object>")
+            fields = fields.strip()
+            if not end or not fields.startswith("<Key>") or len(keys) >= 1000:
+                return None
+            text, end, extra = fields[len("<Key>"):].partition("</Key>")
+            if not text or not end or "<" in text or "]]>" in text:
+                return None
+            key = _xml_unescape(text.replace("\r\n", "\n").replace("\r", "\n"), strict = True)
+            if key == None:
+                return None
+            # Version selection and per-object conditions are unsupported.
+            if extra.strip():
+                unsupported = True
+            keys.append(key)
+        else:
+            return None
+        remaining = remaining.strip()
+    if not keys:
+        return None
+    return keys, quiet, unsupported
+
+# Validate the entire DeleteObjects request before mutating anything.
 def _delete_objects(req):
     err = _require_auth(req)
     if err != None:
@@ -1941,27 +1934,21 @@ def _delete_objects(req):
     if not found:
         return _no_such_bucket_error(bucket)
     raw = req.get("raw_body", "") or ""
-    keys = []
-    pos = 0
-    malformed = raw.find("<Delete") < 0 or raw.find("</Delete>") < 0
-    while True:
-        start = raw.find("<Object>", pos)
-        if start < 0:
-            break
-        end = raw.find("</Object>", start)
-        if end < 0:
-            malformed = True
-            break
-        text = _xml_tag_text(raw[start:end], "Key")
-        if not text:
-            malformed = True
-        keys.append(_xml_unescape(text))
-        pos = end + len("</Object>")
-    if raw.find("<VersionId>") >= 0:
-        return _xml_error("NotImplemented", "Versioned batch deletion is not implemented", "/" + _xml_escape(bucket), 501)
-    if malformed or len(keys) == 0 or len(keys) > 1000:
-        return _xml_error("MalformedXML", "The XML you provided was not well-formed or did not validate against our published schema", "/" + _xml_escape(bucket), 400)
-    quiet = _xml_tag_text(raw, "Quiet") == "true"
+    resource = "/" + _xml_escape(bucket)
+    parsed = _parse_delete_objects(raw)
+    if parsed == None:
+        return _xml_error("MalformedXML", "The XML you provided was not well-formed or did not validate against our published schema", resource, 400)
+    keys, quiet, unsupported = parsed
+    if unsupported:
+        return _xml_error("NotImplemented", "DeleteObjects supports only the Key field on each Object", resource, 501)
+    headers = req["headers"]
+    md5 = headers.get("Content-MD5", "")
+    # Current AWS SDKs send this checksum on DeleteObjects by default.
+    crc32 = headers.get("x-amz-checksum-crc32", "")
+    if not md5 and not crc32:
+        return _xml_error("MissingContentMD5", "Missing required header for this request: Content-MD5", resource, 400)
+    if (md5 and md5 != crypto.md5(raw, encoding="base64")) or (crc32 and crc32 != crypto.crc32(raw, encoding="base64")):
+        return _xml_error("BadDigest", "The checksum you specified did not match what we received", resource, 400)
     xml = '<DeleteResult xmlns="http://s3.amazonaws.com/doc/2006-03-01/">'
     for key in keys:
         _delete_stored_object(bucket, key)

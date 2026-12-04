@@ -166,6 +166,9 @@ def on_head_bucket(req):
     if err != None:
         return err
     bucket = req["params"]["bucket"]
+    err = _reject_bucket_query(req, bucket)
+    if err != None:
+        return err
     for b in store_collection("buckets").list():
         if b.get("name", "") == bucket:
             return respond(200, "", {"x-amz-bucket-region": b.get("region", "us-east-1")})
