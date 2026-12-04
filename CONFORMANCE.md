@@ -48,7 +48,7 @@ Behavior columns come in two kinds: **verified** (an official SDK was driven aga
 | [avalara-style](adapters/avalara-style/) | Avalara AvaTax REST API `2` | 8 | VM | — | — | [5](#avalara-style) | [3](#avalara-style) |
 | [aws-cognito-style](adapters/aws-cognito-style/) | Amazon Cognito Identity Provider API `2016-04-18` | 7 | VM | — | — | [6](#aws-cognito-style) | [3](#aws-cognito-style) |
 | [aws-iam-sts-style](adapters/aws-iam-sts-style/) | AWS STS + IAM API `2011-06-15` | 2 | SDK | aws-sdk-go-v2 @ v1.47.1 | 2 | [3](#aws-iam-sts-style) | [3](#aws-iam-sts-style) |
-| [aws-s3-style](adapters/aws-s3-style/) | Amazon S3 API `2006-03-01` | 10 | SDK | aws-sdk-go-v2 @ v1.47.1 | 19 | [8](#aws-s3-style) | [17](#aws-s3-style) |
+| [aws-s3-style](adapters/aws-s3-style/) | Amazon S3 API `2006-03-01` | 10 | SDK | aws-sdk-go-v2 @ v1.47.1<br>aws-sdk-js-v3 @ 3.1184.0 (floor) | 23 | [8](#aws-s3-style) | [17](#aws-s3-style) |
 | [azure-devops-style](adapters/azure-devops-style/) | Azure DevOps REST API `7.1` | 17 | VM | — | — | [8](#azure-devops-style) | [6](#azure-devops-style) |
 | [azure-servicebus-style](adapters/azure-servicebus-style/) | Azure Service Bus + Storage `2024-01-01` | 18 | VM | — | — | [6](#azure-servicebus-style) | [3](#azure-servicebus-style) |
 | [azure-storage-style](adapters/azure-storage-style/) | Azure Storage Blob REST API `2024-08-04` | 9 | VM | — | — | [6](#azure-storage-style) | [3](#azure-storage-style) |
@@ -66,7 +66,7 @@ Behavior columns come in two kinds: **verified** (an official SDK was driven aga
 | [dynamodb-style](adapters/dynamodb-style/) | Amazon DynamoDB API `2012-08-10` | 1 | SDK + VM | aws-sdk-go-v2 @ v1.47.1 | 8 | [8](#dynamodb-style) | [5](#dynamodb-style) |
 | [echo-style](adapters/echo-style/) | gRPC echo demo `1.0` | 0 (+1 ws) | boot | — | — | — | — |
 | [emailoctopus-style](adapters/emailoctopus-style/) | EmailOctopus API `2.0.0` | 21 | VM | — | — | [2](#emailoctopus-style) | [3](#emailoctopus-style) |
-| [entra-id-style](adapters/entra-id-style/) | Microsoft Graph / Entra ID `v1.0` | 10 | SDK | microsoft-graph-client @ 3.0.7 (floor) | 8 | [8](#entra-id-style) | [3](#entra-id-style) |
+| [entra-id-style](adapters/entra-id-style/) | Microsoft Graph / Entra ID `v1.0` | 10 | SDK | microsoft-graph-client @ 3.0.7 (floor) | 9 | [8](#entra-id-style) | [3](#entra-id-style) |
 | [erc4337-style](adapters/erc4337-style/) | ERC-4337 Bundler RPC `0.7` | 2 | VM | — | — | [5](#erc4337-style) | [6](#erc4337-style) |
 | [escrow-style](adapters/escrow-style/) | Escrow.com API `2017-09-01` | 9 | VM | — | — | [3](#escrow-style) | [4](#escrow-style) |
 | [eth-jsonrpc-style](adapters/eth-jsonrpc-style/) | Ethereum JSON-RPC `1.0` | 1 | SDK | go-ethereum @ v1.17.7 | 5 | [5](#eth-jsonrpc-style) | [4](#eth-jsonrpc-style) |
@@ -76,7 +76,7 @@ Behavior columns come in two kinds: **verified** (an official SDK was driven aga
 | [ga4-style](adapters/ga4-style/) | Google Analytics Data API + Admin API `v1beta` | 7 | SDK | google-api-go-client @ v0.299.0 | 7 | [4](#ga4-style) | [3](#ga4-style) |
 | [gcalendar-style](adapters/gcalendar-style/) | Google Calendar API `v3` | 10 | SDK | google-api-go-client @ v0.299.0 | 8 | [4](#gcalendar-style) | [2](#gcalendar-style) |
 | [gdocs-style](adapters/gdocs-style/) | Google Docs API `v1` | 5 | SDK | google-api-go-client @ v0.299.0 | 5 | [3](#gdocs-style) | [5](#gdocs-style) |
-| [github-style](adapters/github-style/) | GitHub REST + GraphQL API `2022-11-28` | 30 +GQL | SDK | go-github/v89 @ v89.0.0<br>octokit @ 5.0.5 (floor) | 6 | [7](#github-style) | [5](#github-style) |
+| [github-style](adapters/github-style/) | GitHub REST + GraphQL API `2022-11-28` | 30 +GQL | SDK | go-github/v89 @ v89.0.0<br>octokit @ 5.0.5 (floor) | 7 | [7](#github-style) | [5](#github-style) |
 | [gmail-style](adapters/gmail-style/) | Gmail API `v1` | 16 | SDK | google-api-go-client @ v0.299.0 | 9 | [6](#gmail-style) | [3](#gmail-style) |
 | [google-admin-style](adapters/google-admin-style/) | Google Admin SDK Directory API `directory_v1` | 13 | SDK | google-api-go-client @ v0.299.0 | 8 | [4](#google-admin-style) | [4](#google-admin-style) |
 | [google-cloudtasks-style](adapters/google-cloudtasks-style/) | Google Cloud Tasks API `v2` | 16 | boot | — | — | [7](#google-cloudtasks-style) | [7](#google-cloudtasks-style) |
@@ -92,7 +92,7 @@ Behavior columns come in two kinds: **verified** (an official SDK was driven aga
 | [jira-style](adapters/jira-style/) | Jira Cloud REST API `3` | 32 | SDK | jira-js @ 6.2.0 (floor) | 7 | [5](#jira-style) | [6](#jira-style) |
 | [jumio-style](adapters/jumio-style/) | Jumio API `v1` | 5 | VM | — | — | [3](#jumio-style) | [6](#jumio-style) |
 | [linkedin-style](adapters/linkedin-style/) | LinkedIn API `v2` | 8 | VM | — | — | [4](#linkedin-style) | [3](#linkedin-style) |
-| [llm-style](adapters/llm-style/) | OpenAI API + Anthropic API `OpenAI v1 / Anthropic v1` | 3 | SDK | openai-node @ 7.5.0 (floor) | 2 | [3](#llm-style) | [3](#llm-style) |
+| [llm-style](adapters/llm-style/) | OpenAI API + Anthropic API `OpenAI v1 / Anthropic v1` | 3 | SDK | anthropic-node @ 1.17.0 (floor)<br>openai-node @ 7.5.0 (floor) | 4 | [3](#llm-style) | [3](#llm-style) |
 | [marketo-style](adapters/marketo-style/) | Marketo Engage REST API `1.0` | 21 | VM | — | — | [5](#marketo-style) | [3](#marketo-style) |
 | [microsoft-graph-style](adapters/microsoft-graph-style/) | Microsoft Graph API `v1.0` | 55 | SDK | microsoft-graph-client @ 3.0.7 (floor) | 10 | [8](#microsoft-graph-style) | [6](#microsoft-graph-style) |
 | [netsuite-style](adapters/netsuite-style/) | NetSuite SuiteTalk REST API `1.0` | 9 | VM | — | — | [4](#netsuite-style) | [3](#netsuite-style) |
@@ -111,7 +111,7 @@ Behavior columns come in two kinds: **verified** (an official SDK was driven aga
 | [psd2-style](adapters/psd2-style/) | Open Banking / PSD2 (Berlin Group NextGenPSD2) `1.3.6` | 19 | VM | — | — | [6](#psd2-style) | [7](#psd2-style) |
 | [qbo-style](adapters/qbo-style/) | QuickBooks Online API `v3` | 11 | VM | — | — | [6](#qbo-style) | [4](#qbo-style) |
 | [reddit-style](adapters/reddit-style/) | Reddit API `1.0` | 2 | VM | — | — | [5](#reddit-style) | [3](#reddit-style) |
-| [resend-style](adapters/resend-style/) | Resend API `1.0.0` | 8 | SDK | resend-node @ 6.22.0 (floor) | 4 | [5](#resend-style) | [3](#resend-style) |
+| [resend-style](adapters/resend-style/) | Resend API `1.0.0` | 8 | SDK | resend-node @ 6.22.0 (floor) | 6 | [5](#resend-style) | [3](#resend-style) |
 | [revenuecat-style](adapters/revenuecat-style/) | RevenueCat API `v1` | 7 | VM | — | — | [5](#revenuecat-style) | [5](#revenuecat-style) |
 | [salesforce-style](adapters/salesforce-style/) | Salesforce REST API `v60.0` | 29 | SDK | jsforce @ 3.10.27 (floor) | 6 | [7](#salesforce-style) | [4](#salesforce-style) |
 | [sendgrid-style](adapters/sendgrid-style/) | Twilio SendGrid v3 API `v3` | 5 | VM | — | — | [7](#sendgrid-style) | [6](#sendgrid-style) |
@@ -142,6 +142,13 @@ Behavior columns come in two kinds: **verified** (an official SDK was driven aga
 What each suite actually asserts, as written in the test sources
 (`Record(...)` literals in `conformance/*_test.go`; `// =====`
 sections in `conformance/node/tests/*.test.ts`).
+
+### anthropic-node @ 1.17.0 (floor)
+
+**llm-style**
+
+- models.list with current Anthropic bearer authentication
+- Messages SDK consumes stream events into a final message
 
 ### atproto @ 0.20.41 (floor)
 
@@ -204,6 +211,15 @@ sections in `conformance/node/tests/*.test.ts`).
 - DeleteMessage consumes the redelivered message
 - SendMessageBatch correlated results
 - missing-queue typed error surface
+
+### aws-sdk-js-v3 @ 3.1184.0 (floor)
+
+**aws-s3-style**
+
+- HeadBucket returns the bucket region
+- presigned PutObject accepts SDK-generated checksum parameters
+- CopyObject preserves a percent-encoded source key
+- DeleteObjects verifies the SDK checksum and removes both objects
 
 ### cloudflare-go @ v0.119.0
 
@@ -431,6 +447,7 @@ sections in `conformance/node/tests/*.test.ts`).
 
 - authorize redirects with code + state
 - token exchange mints a JWKS-verifiable RS256 bearer
+- OIDC id_token verifies against the published JWKS
 - authProvider feeds the SDK; /v1.0/me resolves the token's user
 - users create + get round-trip (by id and by UPN)
 - users list pages via $top + $skipToken + PageIterator
@@ -467,6 +484,7 @@ sections in `conformance/node/tests/*.test.ts`).
 **github-style**
 
 - issue CRUD + paginate over Link headers
+- OAuth app access token authenticates Octokit profile and email reads
 
 ### openai-node @ 7.5.0 (floor)
 
@@ -491,6 +509,8 @@ sections in `conformance/node/tests/*.test.ts`).
 - emails.send mints a re_* id
 - emails.get round-trips the message
 - emails.list includes it
+- batch.send returns an ID for each message
+- domains.list returns an authenticated empty page
 - delivery state derives on read (sent -> delivered)
 
 ### slack-node @ 8.2.0 (floor)
@@ -2617,7 +2637,7 @@ behavior notes live in each adapter's README.
 
 - No bucket policy, tagging, ACL, CORS, lifecycle, or website subresources
 - No object versioning (?versions listing, versionId delete) or object lock
-- No UploadPartCopy; CopyObject supports COPY/REPLACE user metadata but not source conditional headers, version selection, tagging, ACL or encryption options
+- No UploadPartCopy; CopyObject supports COPY/REPLACE user metadata, rejects source conditional headers and version selection, and does not model tagging, ACL or encryption options
 - No browser form POST uploads (POST policy) — POST /{bucket} returns 501 NotImplemented when SigV4-signed, but a real browser form upload (which authenticates with form fields, so carries no Authorization header) is refused earlier with 403 MissingSecurityHeader
 - No object-lock configuration subresource (?object-lock) on the bucket
 - No ListMultipartUploads (GET /{bucket}?uploads returns 501 NotImplemented)
@@ -2641,7 +2661,7 @@ behavior notes live in each adapter's README.
 - GET/HEAD object against a missing bucket is 404 NoSuchKey (real S3: 404 NoSuchBucket)
 - SigV4 canonical URI/query rebuilt from decoded values — duplicates indistinguishable
 - Presigned PUT accepts JS SDK CRC32 checksum query parameters but does not validate checksum values
-- DeleteObjects XML parsing supports the SDK Object/Key envelope and named XML entities; numeric character references beyond the five XML entities and namespace-prefixed elements are unsupported
+- DeleteObjects validates Content-MD5 or the SDK CRC32 checksum and supports named and numeric XML references in Key; namespace prefixes and per-object fields beyond Key are unsupported
 - No RFC 1123 Date fallback; canonical header whitespace collapsing not applied
 
 <details><summary>Derived behavior tags (static — from scripts/*.star, not SDK-verified)</summary>
@@ -4819,7 +4839,7 @@ behavior notes live in each adapter's README.
 
 **Deviations** (5)
 
-- OAuth app sign-in auto-approves synthetic users and accepts any non-empty client secret; registration and scope enforcement not modeled
+- OAuth app sign-in auto-approves synthetic users and requires the shared mock client secret; registration and scope enforcement are not modeled
 - POST /graphql served without the REST Bearer/PAT check (transport lacks auth hook)
 - App JWT RS256 signature not verified; the credential store is the check
 - Webhook body is a stunt {type, payload} envelope, not GitHub's bare event body
@@ -4829,8 +4849,8 @@ behavior notes live in each adapter's README.
 
 - `GET` `/login/oauth/authorize` — query, stateful, errors, clock
 - `POST` `/login/oauth/access_token` — body, stateful, errors, clock
-- `GET` `/user` — auth, stateful
-- `GET` `/user/emails` — auth, stateful
+- `GET` `/user` — auth, stateful, clock
+- `GET` `/user/emails` — auth, stateful, clock
 - `GET` `/app` — auth, stateful, clock
 - `GET` `/app/installations` — query, auth, stateful, paginate, clock
 - `POST` `/app/installations/{installation_id}/access_tokens` — params, auth, stateful, clock

@@ -164,12 +164,12 @@ adapters:
       - "GET/HEAD object against a missing bucket is 404 NoSuchKey (real S3: 404 NoSuchBucket)"
       - "SigV4 canonical URI/query rebuilt from decoded values — duplicates indistinguishable"
       - "Presigned PUT accepts JS SDK CRC32 checksum query parameters but does not validate checksum values"
-      - "DeleteObjects XML parsing supports the SDK Object/Key envelope and named XML entities; numeric character references beyond the five XML entities and namespace-prefixed elements are unsupported"
+      - "DeleteObjects validates Content-MD5 or the SDK CRC32 checksum and supports named and numeric XML references in Key; namespace prefixes and per-object fields beyond Key are unsupported"
       - "No RFC 1123 Date fallback; canonical header whitespace collapsing not applied"
     missing:
       - "No bucket policy, tagging, ACL, CORS, lifecycle, or website subresources"
       - "No object versioning (?versions listing, versionId delete) or object lock"
-      - "No UploadPartCopy; CopyObject supports COPY/REPLACE user metadata but not source conditional headers, version selection, tagging, ACL or encryption options"
+      - "No UploadPartCopy; CopyObject supports COPY/REPLACE user metadata, rejects source conditional headers and version selection, and does not model tagging, ACL or encryption options"
       - "No browser form POST uploads (POST policy) — POST /{bucket} returns 501 NotImplemented when SigV4-signed, but a real browser form upload (which authenticates with form fields, so carries no Authorization header) is refused earlier with 403 MissingSecurityHeader"
       - "No object-lock configuration subresource (?object-lock) on the bucket"
       - "No ListMultipartUploads (GET /{bucket}?uploads returns 501 NotImplemented)"
@@ -514,7 +514,7 @@ adapters:
       - "No createTable or other table requests (insertTableRow, updateTableCellStyle)"
   github-style:
     deviations:
-      - "OAuth app sign-in auto-approves synthetic users and accepts any non-empty client secret; registration and scope enforcement not modeled"
+      - "OAuth app sign-in auto-approves synthetic users and requires the shared mock client secret; registration and scope enforcement are not modeled"
       - "POST /graphql served without the REST Bearer/PAT check (transport lacks auth hook)"
       - "App JWT RS256 signature not verified; the credential store is the check"
       - "Webhook body is a stunt {type, payload} envelope, not GitHub's bare event body"

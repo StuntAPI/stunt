@@ -1,7 +1,7 @@
 {
   "summary": {
     "adapters": 99,
-    "checks": 244,
+    "checks": 254,
     "tiers": {
       "sdk_and_vm": 2,
       "sdk_only": 34,
@@ -9370,6 +9370,11 @@
           "label": "aws-sdk-go-v2",
           "version": "v1.47.1",
           "constraint": "pinned"
+        },
+        {
+          "label": "aws-sdk-js-v3",
+          "version": "3.1184.0",
+          "constraint": "floor"
         }
       ],
       "behaviors": [
@@ -9391,12 +9396,16 @@
         "Object tagging subresources refused without touching the object",
         "Presigned GET URL (real presigner, signed headers sent)",
         "Presigned DELETE (real presigner)",
-        "Presigned GET rejects a tampered signature"
+        "Presigned GET rejects a tampered signature",
+        "HeadBucket returns the bucket region",
+        "presigned PutObject accepts SDK-generated checksum parameters",
+        "CopyObject preserves a percent-encoded source key",
+        "DeleteObjects verifies the SDK checksum and removes both objects"
       ],
       "missing": [
         "No bucket policy, tagging, ACL, CORS, lifecycle, or website subresources",
         "No object versioning (?versions listing, versionId delete) or object lock",
-        "No UploadPartCopy; CopyObject supports COPY/REPLACE user metadata but not source conditional headers, version selection, tagging, ACL or encryption options",
+        "No UploadPartCopy; CopyObject supports COPY/REPLACE user metadata, rejects source conditional headers and version selection, and does not model tagging, ACL or encryption options",
         "No browser form POST uploads (POST policy) — POST /{bucket} returns 501 NotImplemented when SigV4-signed, but a real browser form upload (which authenticates with form fields, so carries no Authorization header) is refused earlier with 403 MissingSecurityHeader",
         "No object-lock configuration subresource (?object-lock) on the bucket",
         "No ListMultipartUploads (GET /{bucket}?uploads returns 501 NotImplemented)",
@@ -9419,7 +9428,7 @@
         "GET/HEAD object against a missing bucket is 404 NoSuchKey (real S3: 404 NoSuchBucket)",
         "SigV4 canonical URI/query rebuilt from decoded values — duplicates indistinguishable",
         "Presigned PUT accepts JS SDK CRC32 checksum query parameters but does not validate checksum values",
-        "DeleteObjects XML parsing supports the SDK Object/Key envelope and named XML entities; numeric character references beyond the five XML entities and namespace-prefixed elements are unsupported",
+        "DeleteObjects validates Content-MD5 or the SDK CRC32 checksum and supports named and numeric XML references in Key; namespace prefixes and per-object fields beyond Key are unsupported",
         "No RFC 1123 Date fallback; canonical header whitespace collapsing not applied"
       ],
       "covered": [
@@ -29969,6 +29978,7 @@
       "behaviors": [
         "authorize redirects with code + state",
         "token exchange mints a JWKS-verifiable RS256 bearer",
+        "OIDC id_token verifies against the published JWKS",
         "authProvider feeds the SDK; /v1.0/me resolves the token's user",
         "users create + get round-trip (by id and by UPN)",
         "users list pages via $top + $skipToken + PageIterator",
@@ -102820,7 +102830,8 @@
         "Issues.CreateComment",
         "Issues.ListComments round-trip",
         "Issues.Edit state transition",
-        "issue CRUD + paginate over Link headers"
+        "issue CRUD + paginate over Link headers",
+        "OAuth app access token authenticates Octokit profile and email reads"
       ],
       "missing": [
         "No X-Hub-Signature (SHA-1) or X-GitHub-Delivery UUID webhook headers",
@@ -102832,7 +102843,7 @@
         "No GraphQL nodes or mutations beyond viewer, repository, issues, pulls"
       ],
       "deviations": [
-        "OAuth app sign-in auto-approves synthetic users and accepts any non-empty client secret; registration and scope enforcement not modeled",
+        "OAuth app sign-in auto-approves synthetic users and requires the shared mock client secret; registration and scope enforcement are not modeled",
         "POST /graphql served without the REST Bearer/PAT check (transport lacks auth hook)",
         "App JWT RS256 signature not verified; the credential store is the check",
         "Webhook body is a stunt {type, payload} envelope, not GitHub's bare event body",
@@ -106871,7 +106882,8 @@
           "route": "/user",
           "tags": [
             "auth",
-            "stateful"
+            "stateful",
+            "clock"
           ]
         },
         {
@@ -106879,7 +106891,8 @@
           "route": "/user/emails",
           "tags": [
             "auth",
-            "stateful"
+            "stateful",
+            "clock"
           ]
         },
         {
@@ -116670,12 +116683,19 @@
       "verification": "SDK",
       "sdks": [
         {
+          "label": "anthropic-node",
+          "version": "1.17.0",
+          "constraint": "floor"
+        },
+        {
           "label": "openai-node",
           "version": "7.5.0",
           "constraint": "floor"
         }
       ],
       "behaviors": [
+        "models.list with current Anthropic bearer authentication",
+        "Messages SDK consumes stream events into a final message",
         "models.list returns the catalog",
         "chat.completions.create returns a typed echo response"
       ],
@@ -195063,6 +195083,8 @@
         "emails.send mints a re_* id",
         "emails.get round-trips the message",
         "emails.list includes it",
+        "batch.send returns an ID for each message",
+        "domains.list returns an authenticated empty page",
         "delivery state derives on read (sent -\u003e delivered)"
       ],
       "missing": [

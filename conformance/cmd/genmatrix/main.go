@@ -179,6 +179,8 @@ func parseGoRecords(dir string) ([]check, error) {
 // nodeSuiteSDK maps a node test file to the SDK label its sections are
 // attributed to.
 var nodeSuiteSDK = map[string]string{
+	"anthropic.test.ts":      "anthropic-node",
+	"awss3.test.ts":          "aws-sdk-js-v3",
 	"bluesky.test.ts":        "atproto",
 	"discord.test.ts":        "discord-node",
 	"entraid.test.ts":        "microsoft-graph-client",
@@ -404,6 +406,8 @@ var goModuleBases = map[string]string{
 }
 
 var nodePackages = map[string]string{
+	"anthropic-node":         "@anthropic-ai/sdk",
+	"aws-sdk-js-v3":          "@aws-sdk/client-s3",
 	"discord-node":           "@discordjs/rest",
 	"hubspot-node":           "@hubspot/api-client",
 	"jira-js":                "jira.js",
