@@ -100516,7 +100516,7 @@
       "sdks": [
         {
           "label": "go-ethereum",
-          "version": "v1.17.7",
+          "version": "v1.17.8",
           "constraint": "pinned"
         }
       ],
