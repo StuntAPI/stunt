@@ -14,6 +14,9 @@ def seed(req):
     for event in b["events"]:
         if type(event) != "dict" or type(event.get("sendAttempts")) != "list" or not event["sendAttempts"] or type(event["sendAttempts"][0]) != "dict" or type(event["sendAttempts"][0].get("attemptDate")) not in ["int", "float"]:
             return respond(400, {})
+        for attempt in event["sendAttempts"]:
+            if type(attempt) != "dict":
+                return respond(400, {})
     store_kv_set("apple", "snapshot", json.encode(b))
     return respond(200, {"transactions": len(txs)})
 
@@ -92,6 +95,20 @@ def history(req):
 def refunds(req):
     return _transactions(req, True)
 
+# Fixture controls are trusted. Decode only for matching, and return the
+# original signed bytes so the receiving client still verifies the signature.
+def _matches(event, kind, subtype, failures):
+    if failures and any([a.get("sendAttemptResult") == "SUCCESS" for a in event["sendAttempts"]]):
+        return False
+    if not kind:
+        return True
+    payload = event.get("signedPayload")
+    parts = payload.split(".") if type(payload) == "string" else []
+    if len(parts) != 3:
+        return False
+    msg = json_safe_decode(crypto.base64url_decode(parts[1]) or "null")
+    return type(msg) == "dict" and msg.get("notificationType") == kind and (not subtype or msg.get("subtype") == subtype)
+
 def notifications(req):
     s, err = _read(req)
     if err:
@@ -100,7 +117,18 @@ def notifications(req):
     start, end = body.get("startDate"), body.get("endDate")
     if type(start) not in ["int", "float"] or type(end) not in ["int", "float"] or int(start) != start or int(end) != end or start >= end:
         return respond(400, {"errorMessage": "Invalid date range"})
-    events = [e for e in s["events"] if start <= e["sendAttempts"][0]["attemptDate"] and e["sendAttempts"][0]["attemptDate"] <= end]
+    kind, subtype = body.get("notificationType"), body.get("notificationSubtype")
+    failures = body.get("onlyFailures", False)
+    tx = body.get("transactionId") or body.get("originalTransactionId")
+    if type(failures) != "bool" or (subtype and not kind) or (tx and kind):
+        return respond(400, {"errorMessage": "Invalid history filters"})
+    events = []
+    # Each snapshot represents one customer, including all their renewals.
+    if not tx or (type(tx) == "string" and tx in s["transactions"]):
+        for event in s["events"]:
+            when = event["sendAttempts"][0]["attemptDate"]
+            if start <= when and when <= end and _matches(event, kind, subtype, failures):
+                events.append(event)
     return _page(req, events, {}, "notificationHistory", "paginationToken")
 
 def consumption(req):
@@ -110,6 +138,20 @@ def consumption(req):
     b = req["body"] or {}
     if b.get("customerConsented") != True:
         return respond(400, {"errorMessage": "Consent required"})
+    status = b.get("deliveryStatus")
+    if type(b.get("sampleContentProvided")) != "bool" or status not in ["DELIVERED", "UNDELIVERED_QUALITY_ISSUE", "UNDELIVERED_WRONG_ITEM", "UNDELIVERED_SERVER_OUTAGE", "UNDELIVERED_OTHER"]:
+        return respond(400, {"errorMessage": "Missing sample flag or invalid delivery status"})
+    preference = b.get("refundPreference")
+    if preference not in [None, "GRANT_FULL", "GRANT_PRORATED", "DECLINE"]:
+        return respond(400, {"errorMessage": "Invalid refund preference"})
+    pct = b.get("consumptionPercentage")
+    if "consumptionPercentage" in b:
+        if s["latest"] or type(pct) not in ["float", "int"] or int(pct) != pct or pct < 0 or pct > 100000:
+            return respond(400, {"errorMessage": "Invalid consumption percentage"})
+        if status != "DELIVERED" and pct != 0:
+            return respond(400, {"errorMessage": "Undelivered content cannot be consumed"})
+    if preference == "GRANT_PRORATED" and not s["latest"] and pct in [None, 0, 100000]:
+        return respond(400, {"errorMessage": "Proration needs partial consumption"})
     store_kv_set("consumption", req["params"]["id"], json.encode(b))
     return respond(202, None)
 

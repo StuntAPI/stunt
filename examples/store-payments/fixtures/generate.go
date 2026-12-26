@@ -14,9 +14,11 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"encoding/pem"
+	"errors"
 	"math/big"
 	"os"
 	"path/filepath"
+	"regexp"
 	"time"
 )
 
@@ -139,6 +141,9 @@ func (f *fixtures) appleSigner() func(object) string {
 
 // Generate writes the scenarios to an existing private directory.
 func Generate(dir, owner string, now time.Time) error {
+	if ok, _ := regexp.MatchString(`^[a-fA-F0-9]{8}-[a-fA-F0-9]{4}-[a-fA-F0-9]{4}-[a-fA-F0-9]{4}-[a-fA-F0-9]{12}$`, owner); !ok || owner == "00000000-0000-0000-0000-000000000000" {
+		return errors.New("account must be a nonzero synthetic UUID")
+	}
 	f := fixtures{dir: dir, owner: owner, now: now.UTC().Truncate(time.Second)}
 	f.apple()
 	f.play()

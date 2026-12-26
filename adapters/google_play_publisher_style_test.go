@@ -75,6 +75,9 @@ func TestPlayCancellationAndReplacement(t *testing.T) {
 	path := base + "subscriptionsv2/tokens/"
 	get := func(id string) object { return s.call("GET", path+id, token, "", 200) }
 	before := get("sub-token")
+	if before["acknowledgementState"] != "ACKNOWLEDGEMENT_STATE_ACKNOWLEDGED" {
+		t.Fatal("subscription acknowledgement missing on lookup")
+	}
 	s.call("POST", path+"sub-token:cancel", token, "{}", 400)
 	s.call("POST", path+"sub-token:cancel", token, `{"cancellationContext":{"cancellationType":"USER_REQUESTED_STOP_RENEWALS"}}`, 204)
 	after := get("sub-token")
@@ -91,6 +94,10 @@ func TestPlayCancellationAndReplacement(t *testing.T) {
 		t.Fatal("revocation retained access")
 	}
 	// ===== Canceled pending replacement points to the still active token =====
+	feed := s.call("GET", s.base["play"]+publisher+"/purchases/voidedpurchases?type=1", token, "", 200)["voidedPurchases"].([]any)
+	if len(feed) != 2 || feed[1].(object)["orderId"] != "order-2" {
+		t.Fatal("expected one void for both lines of the revoked renewal")
+	}
 	s.seed("play-pending-canceled")
 	pending := get("pending-token")
 	if pending["subscriptionState"] != "SUBSCRIPTION_STATE_PENDING_PURCHASE_CANCELED" || get(pending["linkedPurchaseToken"].(string))["subscriptionState"] != "SUBSCRIPTION_STATE_ACTIVE" {
@@ -116,4 +123,57 @@ func TestPlayRefundAndRevocation(t *testing.T) {
 		}
 		s.call("POST", base+"/orders/order-1:refund?revoke="+revoke, token, "", 400)
 	}
+}
+
+// ===== Each product settles independently and partial voids preserve other lines =====
+func TestPlayMixedSettlement(t *testing.T) {
+	s := start(t)
+	s.seed("play-multi")
+	token := s.oauth(s.file("play.assertion"), 200)
+	base := s.base["play"] + publisher
+	lookup := func() object { return s.call("GET", base+"/purchases/productsv2/tokens/multi-token", token, "", 200) }
+	action := func(sku, verb string, status int) {
+		t.Helper()
+		s.call("POST", base+"/purchases/products/"+sku+"/tokens/multi-token:"+verb, token, "{}", status)
+	}
+	check := func(coins, gems int, used string) {
+		t.Helper()
+		p := lookup()
+		lines := p["productLineItem"].([]any)
+		if len(lines) != 2 || p["obfuscatedExternalAccountId"] != "00000000-0000-4000-8000-000000000001" {
+			t.Fatal("missing account or line")
+		}
+		for _, item := range lines {
+			sku := item.(object)["productId"].(string)
+			offer := item.(object)["productOfferDetails"].(object)
+			want, ok := map[string]int{"coins": coins, "gems": gems}[sku]
+			if !ok || offer["refundableQuantity"] != float64(want) || (offer["consumptionState"] == "CONSUMPTION_STATE_CONSUMED") != strings.Contains(used, sku) {
+				t.Fatalf("unexpected %s settlement: %v", sku, offer)
+			}
+		}
+	}
+	check(3, 2, "")
+	action("other", "consume", 404)
+	action("gems", "acknowledge", 204)
+	check(3, 2, "")
+	if err := s.server.SetServiceProfile("play", "lost-ack"); err != nil {
+		t.Fatal(err)
+	}
+	action("gems", "consume", 503)
+	if err := s.server.SetServiceProfile("play", ""); err != nil {
+		t.Fatal(err)
+	}
+	check(3, 2, "gems")
+	action("gems", "consume", 400)
+	action("coins", "consume", 204)
+	check(3, 2, "gems coins")
+	s.seed("play-multi-partial")
+	check(2, 2, "gems coins")
+	if s.call("GET", base+"/orders/order-multi", token, "", 200)["state"] != "PARTIALLY_REFUNDED" {
+		t.Fatal("order did not reflect partial refund")
+	}
+	s.call("POST", base+"/orders/order-multi:refund?revoke=true", token, "", 204)
+	check(0, 0, "gems coins")
+	s.seed("play-multi-void")
+	check(0, 0, "gems coins")
 }

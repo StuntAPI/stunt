@@ -18,11 +18,16 @@ def seed(req):
     if not b or type(b.get("clientKey")) != "string" or type(b.get("products")) != "dict" or type(b.get("subscriptions")) != "dict" or type(b.get("voids")) != "list":
         return _error(400, "invalidSnapshot")
     for p in b["products"].values():
-        if type(p) != "dict" or type(p.get("purchaseStateContext")) != "dict" or type(p.get("productLineItem")) != "list" or len(p["productLineItem"]) != 1:
+        if type(p) != "dict" or type(p.get("purchaseStateContext")) != "dict" or type(p.get("productLineItem")) != "list" or not p["productLineItem"]:
             return _error(400, "invalidProduct")
-        line = p["productLineItem"][0]
-        if type(line) != "dict" or type(line.get("productOfferDetails")) != "dict":
-            return _error(400, "invalidLine")
+        seen = {}
+        for line in p["productLineItem"]:
+            if type(line) != "dict" or type(line.get("productOfferDetails")) != "dict":
+                return _error(400, "invalidLine")
+            sku = line.get("productId")
+            if type(sku) != "string" or not sku or sku in seen:
+                return _error(400, "ambiguousProduct")
+            seen[sku] = True
     for s in b["subscriptions"].values():
         if type(s) != "dict" or type(s.get("lineItems")) != "list" or not s["lineItems"] or type(s.get("subscriptionState")) != "string":
             return _error(400, "invalidSubscription")
@@ -104,12 +109,12 @@ def product_action(req):
     s, p, action, err = _action(req, "products")
     if err:
         return err
-    line = p["productLineItem"][0]
-    if req["params"]["sku"] != line.get("productId") or action not in ["consume", "acknowledge"]:
+    offers = {line["productId"]: line["productOfferDetails"] for line in p["productLineItem"]}
+    offer = offers.get(req["params"]["sku"])
+    if offer == None or action not in ["consume", "acknowledge"]:
         return _error(404, "productNotFound")
     if p["purchaseStateContext"].get("purchaseState") != "PURCHASED":
         return _error(400, "purchaseNotOwned")
-    offer = line["productOfferDetails"]
     if action == "consume":
         if offer.get("consumptionState") == "CONSUMPTION_STATE_CONSUMED":
             return _error(400, "purchaseNotOwned")
@@ -143,8 +148,16 @@ def change(req):
         if type(ctx) != "dict" or type(ctx.get("fullRefund")) != "dict":
             return _error(400, "fullRefundRequired")
         p["subscriptionState"] = "SUBSCRIPTION_STATE_EXPIRED"
+        # Multiple add-ons may share one renewal order.
+        token = req["params"]["action"].rsplit(":", 1)[0]
+        orders = {}
         for line in p["lineItems"]:
             line["expiryTime"] = clock.now_rfc3339()
+            oid = line.get("latestSuccessfulOrderId")
+            if type(oid) == "string" and oid:
+                orders[oid] = True
+        for oid in orders:
+            _void(s, token, oid)
     else:
         return _error(404, "unknownAction")
     for line in p["lineItems"]:
@@ -152,6 +165,18 @@ def change(req):
             line["autoRenewingPlan"]["autoRenewEnabled"] = False
     _save(s)
     return respond(204, None)
+
+def _void(s, token, order):
+    s["voids"].append({
+        "purchaseToken": token,
+        "orderId": order,
+        "voidedTimeMillis": str(clock.now_unix() * 1000),
+        "voidedSource": 1,
+        "voidedReason": 0,
+    })
+
+def _void_time(item):
+    return int(item["voidedTimeMillis"])
 
 def voids(req):
     s, err = _read(req)
@@ -181,6 +206,7 @@ def voids(req):
             continue
         if start <= int(v["voidedTimeMillis"]) and int(v["voidedTimeMillis"]) <= end:
             items.append(v)
+    items = sorted(items, key=_void_time)
     limit = cursor + int(size)
     result = {"voidedPurchases": items[cursor:limit]}
     if limit < len(items):
@@ -201,11 +227,11 @@ def order(req):
     tok, p = _order(s, oid)
     if not p:
         return _error(404, "orderNotFound")
-    offer = p["productLineItem"][0]["productOfferDetails"]
+    offers = [line["productOfferDetails"] for line in p["productLineItem"]]
     state = "PROCESSED"
-    if offer.get("refundableQuantity") == 0:
+    if all([x.get("refundableQuantity") == 0 for x in offers]):
         state = "REFUNDED"
-    elif offer.get("refundableQuantity") != offer.get("quantity"):
+    elif any([x.get("refundableQuantity") != x.get("quantity") for x in offers]):
         state = "PARTIALLY_REFUNDED"
     return respond(200, {"orderId": oid, "purchaseToken": tok, "state": state})
 
@@ -219,12 +245,13 @@ def refund(req):
     tok, p = _order(s, a[:-7])
     if not p:
         return _error(404, "orderNotFound")
-    offer = p["productLineItem"][0]["productOfferDetails"]
-    if offer.get("refundableQuantity") == 0:
+    offers = [line["productOfferDetails"] for line in p["productLineItem"]]
+    if all([x.get("refundableQuantity") == 0 for x in offers]):
         return _error(400, "alreadyRefunded")
-    offer["refundableQuantity"] = 0
+    for offer in offers:
+        offer["refundableQuantity"] = 0
     if req["query"].get("revoke") == "true":
         p["purchaseStateContext"]["purchaseState"] = "CANCELLED"
-        s["voids"].append({"purchaseToken": tok, "orderId": p["orderId"], "voidedTimeMillis": str(clock.now_unix() * 1000), "voidedSource": 1, "voidedReason": 0})
+        _void(s, tok, p["orderId"])
     _save(s)
     return respond(204, None)

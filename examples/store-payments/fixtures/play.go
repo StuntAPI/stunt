@@ -196,4 +196,59 @@ func (f *fixtures) play() {
 		f.save("play-"+p.name, state)
 		emit(p.name, "subscriptionNotification", object{"version": "1.0", "notificationType": p.event, "purchaseToken": token})
 	}
+
+	f.mixedPurchase(public, at, emit)
+}
+
+// Exercise a multi-line Publisher response without assuming a device supports
+// a mixed cart. The RTDN is a lookup hint, never a list of the granted lines.
+func (f *fixtures) mixedPurchase(public string, at time.Time, emit func(string, string, object)) {
+	const token, order = "multi-token", "order-multi"
+	voids := []object{}
+	for i, phase := range []struct {
+		name        string
+		coins, gems int
+	}{
+		{"multi", 3, 2}, {"multi-partial", 2, 2}, {"multi-void", 0, 0},
+	} {
+		consumption := "CONSUMPTION_STATE_YET_TO_BE_CONSUMED"
+		ack := "ACKNOWLEDGEMENT_STATE_PENDING"
+		state := "PURCHASED"
+		if i > 0 {
+			consumption = "CONSUMPTION_STATE_CONSUMED"
+			ack = "ACKNOWLEDGEMENT_STATE_ACKNOWLEDGED"
+			v := object{
+				"orderId": order, "purchaseToken": token, "purchaseTimeMillis": fmt.Sprint(at.UnixMilli()),
+				"voidedTimeMillis": fmt.Sprint(f.now.Add(time.Duration(i-3) * time.Minute).UnixMilli()),
+				"voidedSource":     1, "voidedReason": 0,
+			}
+			if i == 1 {
+				v["voidedQuantity"] = 1
+			} else {
+				state = "CANCELLED"
+			}
+			voids = append(voids, v)
+			emit(phase.name, "voidedPurchaseNotification", object{
+				"purchaseToken": token, "orderId": order, "productType": 2, "refundType": 3 - i,
+			})
+		} else {
+			emit(phase.name, "oneTimeProductNotification", object{
+				"version": "1.0", "notificationType": 1, "purchaseToken": token, "sku": "coins",
+			})
+		}
+		line := func(sku string, count, left int) object {
+			return object{"productId": sku, "productOfferDetails": object{
+				"quantity": count, "refundableQuantity": left, "consumptionState": consumption, "purchaseOptionId": "standard",
+			}}
+		}
+		purchase := object{
+			"kind": "androidpublisher#productPurchaseV2", "orderId": order, "testPurchaseContext": object{"fopType": "TEST"},
+			"purchaseStateContext": object{"purchaseState": state}, "purchaseCompletionTime": at.Format(time.RFC3339),
+			"obfuscatedExternalAccountId": f.owner, "acknowledgementState": ack,
+			"productLineItem": []object{line("coins", 3, phase.coins), line("gems", 2, phase.gems)},
+		}
+		f.save("play-"+phase.name, object{
+			"clientKey": public, "products": object{token: purchase}, "subscriptions": object{}, "voids": voids,
+		})
+	}
 }

@@ -59,6 +59,20 @@ Expect HTTP 503 on consume. The second lookup still reports acknowledged and con
 ./stores -replay data/play-partial-push.json -to http://127.0.0.1:9000/play
 ```
 
+## Replay a reversal and a second refund
+
+Install `apple-coins` first and supply `data/apple-coins.jws` to your purchase handler. Use your own local callback URL below. The [Apple reversal](https://developer.apple.com/documentation/appstoreservernotifications/notificationtype) should restore exactly the original benefit. The second refund removes it again. Replaying the older reversal at the end must not restore it twice.
+
+```sh
+for phase in coins-refund coins-reversed coins-rerefund; do
+  install_snapshot "apple-$phase" "$apple/_stunt/store"
+  ./stores -replay "data/apple-$phase-push.json" -to http://127.0.0.1:9000/apple
+done
+./stores -replay data/apple-coins-reversed-push.json -to http://127.0.0.1:9000/apple
+```
+
+For the synthetic [multi-line scenario](../../adapters/google-play-publisher-style/), install `play-multi`, submit token `multi-token` and deliver `play-multi-push.json`. Read both product lines. POST to `$api/purchases/products/gems/tokens/multi-token:consume`, then repeat for coins. Verify both states via GET `$api/purchases/productsv2/tokens/multi-token`. Install `play-multi-partial` and then `play-multi-void`, replaying the matching `-push.json` after each install. Both later snapshots assume consumption completed. One coin unit is withdrawn on the first void. The second void withdraws two more coin units and two gem units. Repeat the old partial delivery without reinstalling its snapshot. The ledger should remain unchanged.
+
 ## Failure cases and expected backend behavior
 
 These scenarios come from provider guidance. They are not a frequency ranking. The store example exercises provider contracts. Assertions about access, balances and ownership belong in the receiving application's integration suite.
@@ -74,6 +88,6 @@ These scenarios come from provider guidance. They are not a frequency ranking. T
 | Invalid sender or account | Use credentials from a different run, a different package or a mismatched account. Alter the signed payload before delivering it to the receiver. | Reject invalid evidence before mutating state. Check [Apple signatures](https://developer.apple.com/documentation/appstoreservernotifications/receiving-app-store-server-notifications) and [Pub/Sub authentication](https://cloud.google.com/pubsub/docs/authenticate-push-subscriptions). |
 | Provider outage or quota | Activate `store-unavailable` for one service, then clear it. On Apple use `store-throttled` as well. | Back off, preserve pending work and distinguish unavailable data from an empty purchase history. [Apple Retry-After](https://developer.apple.com/documentation/appstoreserverapi/identifying-rate-limits) uses a Unix timestamp in milliseconds. |
 
-Run `go test -race ./adapters ./examples/store-payments -run 'Test(AppleMissed|AppleConsumable|PlayInterrupted|PlayCancellation|PlayRefund|ReplayDuplicate)'` from the repository root. The tests boot both adapters, verify the nested signature chain independently and exercise HTTP requests, replay and restart.
+Run `go test -race ./adapters ./examples/store-payments -run 'Test(AppleMissed|AppleConsumable|AppleRefundSequence|AppleConsumptionReport|PlayMixedSettlement|PlayInterrupted|PlayCancellation|PlayRefund|ReplayDuplicate)'` from the repository root. The tests boot both adapters, verify the nested signature chain independently and exercise HTTP requests, replay and restart.
 
 For device checkout, store configuration, price eligibility, real certificates, deadlines, automatic renewals and actual delivery use [Apple sandbox](https://developer.apple.com/documentation/storekit/testing-in-app-purchases-with-sandbox) and [Play license testers](https://developer.android.com/google/play/billing/test). Neither this simulator nor a sandbox purchase establishes production settlement.

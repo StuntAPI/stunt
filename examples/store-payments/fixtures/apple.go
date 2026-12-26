@@ -28,44 +28,42 @@ func (f *fixtures) apple() {
 		"type": "Consumable", "inAppOwnershipType": "PURCHASED", "quantity": 1,
 		"purchaseDate": purchased, "originalPurchaseDate": purchased, "signedDate": purchased,
 	}
-	for _, name := range []string{"coins", "coins-refund"} {
-		if name == "coins-refund" {
-			coins["signedDate"] = f.now.UnixMilli()
-			coins["revocationDate"] = f.now.UnixMilli()
+	coinEvents := []object{}
+	for i, phase := range []struct{ name, event string }{
+		{"coins", ""},
+		{"coins-refund", "REFUND"},
+		{"coins-reversed", "REFUND_REVERSED"},
+		{"coins-rerefund", "REFUND"},
+	} {
+		stamp := purchased + int64(i)*15000
+		coins["signedDate"] = stamp
+		refunded := phase.event == "REFUND"
+		if refunded {
+			coins["revocationDate"] = stamp
 			coins["revocationReason"] = 1
+		} else {
+			delete(coins, "revocationDate")
+			delete(coins, "revocationReason")
 		}
 		info := sign(coins)
-		f.write("apple-"+name+".jws", []byte(info))
-		events := []object{}
-		if name == "coins-refund" {
+		f.write("apple-"+phase.name+".jws", []byte(info))
+		if phase.event != "" {
 			payload := sign(object{
-				"notificationType": "REFUND", "notificationUUID": "00000000-0000-4000-8000-000000000006",
-				"version": "2.0", "signedDate": f.now.UnixMilli(), "data": object{
-					"bundleId":              app,
-					"environment":           "Sandbox",
-					"signedTransactionInfo": info,
-				},
+				"notificationType": phase.event,
+				"notificationUUID": fmt.Sprintf("00000000-0000-4000-8000-%012d", i+5),
+				"version":          "2.0", "signedDate": stamp,
+				"data": object{"bundleId": app, "environment": "Sandbox", "signedTransactionInfo": info},
 			})
-			f.save("apple-coins-refund-push", object{"signedPayload": payload})
-			events = append(events, object{
+			f.save("apple-"+phase.name+"-push", object{"signedPayload": payload})
+			coinEvents = append(coinEvents, object{
 				"signedPayload": payload,
-				"sendAttempts": []object{
-					{"attemptDate": f.now.UnixMilli(), "sendAttemptResult": "SUCCESS"},
-				},
+				"sendAttempts":  []object{{"attemptDate": stamp, "sendAttemptResult": "SUCCESS"}},
 			})
 		}
-		f.save("apple-"+name, object{
-			"clientKey":   public,
-			"bundleId":    app,
-			"environment": "Sandbox",
-			"transactions": object{
-				"2002": object{
-					"signedTransactionInfo": info,
-					"refunded":              name == "coins-refund",
-				},
-			},
-			"events": events,
-			"latest": object{},
+		f.save("apple-"+phase.name, object{
+			"clientKey": public, "bundleId": app, "environment": "Sandbox",
+			"transactions": object{"2002": object{"signedTransactionInfo": info, "refunded": refunded}},
+			"events":       coinEvents, "latest": object{},
 		})
 	}
 	var events []object

@@ -58,7 +58,7 @@ adapters:
   apple-appstore-server-style:
     deviations:
       - "Local fixture control installs one sandbox customer and disposable trust chain"
-      - "Offline signed snapshots, numeric pagination, limited filters and consent checks"
+      - "Offline signed snapshots, numeric pagination and limited status filtering"
       - "Legacy verification uses a fixed synthetic receipt and a separate sandbox path"
     missing:
       - "No live checkout, production trust, automatic delivery, or renewal scheduling"
@@ -579,7 +579,7 @@ adapters:
   google-play-publisher-style:
     deviations:
       - "Local fixture control installs one test package and synthetic OAuth public key"
-      - "One product line per token, simplified order states, numeric void pagination"
+      - "Synthetic multi-line purchases, simplified order states and local void cursors"
       - "Manual RTDN replay and explicit snapshots replace automatic billing timers"
     missing:
       - "No checkout, catalog administration, deferral, or prorated subscription refunds"

@@ -124,3 +124,58 @@ func TestAppleConsumable(t *testing.T) {
 		t.Fatal("refund must preserve the purchase date and advance the signed date")
 	}
 }
+
+// ===== Consumable reversals preserve the owner and each refund has a distinct delivery =====
+func TestAppleRefundSequence(t *testing.T) {
+	s := start(t)
+	api := s.base["apple"] + "/inApps/"
+	jwt := s.file("apple.jwt")
+	var last float64
+	ids := map[string]bool{}
+	for i, name := range []string{"coins-refund", "coins-reversed", "coins-rerefund"} {
+		s.seed("apple-" + name)
+		var push struct{ SignedPayload string }
+		if err := json.Unmarshal([]byte(s.file("apple-"+name+"-push.json")), &push); err != nil {
+			t.Fatal(err)
+		}
+		msg := s.verify(push.SignedPayload)
+		id := msg["notificationUUID"].(string)
+		tx := s.verify(msg["data"].(object)["signedTransactionInfo"].(string))
+		if id == "" || ids[id] || tx["transactionId"] != "2002" || tx["appAccountToken"] != "00000000-0000-4000-8000-000000000001" || tx["signedDate"].(float64) <= last {
+			t.Fatalf("invalid identity or chronology at %s", name)
+		}
+		ids[id] = true
+		last = tx["signedDate"].(float64)
+		refunded := i != 1
+		if (tx["revocationDate"] != nil) != refunded || (msg["notificationType"] == "REFUND") != refunded || (!refunded && msg["notificationType"] != "REFUND_REVERSED") {
+			t.Fatalf("wrong effect at %s", name)
+		}
+		rows := s.call("GET", api+"v2/refund/lookup/2002", jwt, "", 200)["signedTransactions"].([]any)
+		if (len(rows) == 1) != refunded {
+			t.Fatalf("refund state disagrees at %s", name)
+		}
+	}
+	query := func(filter string, want int) {
+		t.Helper()
+		body := fmt.Sprintf(`{"startDate":%d,"endDate":%d,%s}`, time.Now().Add(-time.Hour).UnixMilli(), time.Now().UnixMilli(), filter)
+		rows := s.call("POST", api+"v1/notifications/history", jwt, body, 200)["notificationHistory"].([]any)
+		if len(rows) != want {
+			t.Fatalf("%s returned %d records, want %d", filter, len(rows), want)
+		}
+	}
+	query(`"onlyFailures":true`, 0)
+	query(`"notificationType":"REFUND"`, 2)
+	query(`"transactionId":"2002"`, 3)
+	query(`"transactionId":"unknown"`, 0)
+}
+
+func TestAppleConsumptionReport(t *testing.T) {
+	s := start(t)
+	s.seed("apple-coins")
+	path := s.base["apple"] + "/inApps/v2/transactions/consumption/2002"
+	report := func(percent int) string {
+		return fmt.Sprintf(`{"customerConsented":true,"sampleContentProvided":false,"deliveryStatus":"UNDELIVERED_SERVER_OUTAGE","consumptionPercentage":%d}`, percent)
+	}
+	s.call("PUT", path, s.file("apple.jwt"), report(90000), 400)
+	s.call("PUT", path, s.file("apple.jwt"), report(0), 202)
+}

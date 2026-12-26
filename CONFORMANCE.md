@@ -659,6 +659,7 @@ Named by their `// =====` section markers.
 - Bad JWT, unknown transaction and rate limiting remain distinct
 - Recover a missed reversal from history and verify outer and nested signed data
 - Legacy sandbox fallback and signed consumable refund remain separate
+- Consumable reversals preserve the owner and each refund has a distinct delivery
 
 **apple-appstoreconnect-style**
 
@@ -1092,6 +1093,7 @@ Named by their `// =====` section markers.
 - Cancellation keeps paid line dates. Revocation expires access
 - Canceled pending replacement points to the still active token
 - Refund with and without revocation affects the void feed differently
+- Each product settles independently and partial voids preserve other lines
 
 **helius-style**
 
@@ -2098,7 +2100,7 @@ behavior notes live in each adapter's README.
 **Deviations** (3)
 
 - Local fixture control installs one sandbox customer and disposable trust chain
-- Offline signed snapshots, numeric pagination, limited filters and consent checks
+- Offline signed snapshots, numeric pagination and limited status filtering
 - Legacy verification uses a fixed synthetic receipt and a separate sandbox path
 
 <details><summary>Derived behavior tags (static — from scripts/*.star, not SDK-verified)</summary>
@@ -5383,7 +5385,7 @@ behavior notes live in each adapter's README.
 **Deviations** (3)
 
 - Local fixture control installs one test package and synthetic OAuth public key
-- One product line per token, simplified order states, numeric void pagination
+- Synthetic multi-line purchases, simplified order states and local void cursors
 - Manual RTDN replay and explicit snapshots replace automatic billing timers
 
 <details><summary>Derived behavior tags (static — from scripts/*.star, not SDK-verified)</summary>
