@@ -29,7 +29,7 @@ same as *no client existing*.
 
 **Version annotations.** A version with no annotation is an exact `go.mod` entry, so a run reproduces from it. *(floor)* marks a declared *minimum* — the npm caret range in `package.json` — so the version actually exercised may be higher than the one printed. Prefer a pinned version when you need to reproduce a run exactly.
 
-**99 adapters** — 2 SDK+VM, 34 SDK-only, 59 VM-only, 4 boot-tier.
+**100 adapters** — 2 SDK+VM, 35 SDK-only, 59 VM-only, 4 boot-tier.
 
 **45 adapters carry derived provider-surface coverage**: their real-API route totals come from the route tables embedded in the pinned official SDKs (Google Discovery docs inside `google-api-go-client`; generated tables inside the Node clients) or from official specs vendored under `conformance/surfaces/` (refreshed by `just surfaces-fetch`) — mechanical and network-free at generation time. For those rows the derived not-implemented list supplements the curated Missing column; adapters without one have no trustworthy machine-readable surface and stay fully curated.
 
@@ -47,8 +47,8 @@ Behavior columns come in two kinds: **verified** (an official SDK was driven aga
 | [auth0-style](adapters/auth0-style/) | Auth0 Authentication & Management API `v2` | 17 | VM | — | — | [3](#auth0-style) | [4](#auth0-style) |
 | [avalara-style](adapters/avalara-style/) | Avalara AvaTax REST API `2` | 8 | VM | — | — | [5](#avalara-style) | [3](#avalara-style) |
 | [aws-cognito-style](adapters/aws-cognito-style/) | Amazon Cognito Identity Provider API `2016-04-18` | 7 | VM | — | — | [6](#aws-cognito-style) | [3](#aws-cognito-style) |
-| [aws-iam-sts-style](adapters/aws-iam-sts-style/) | AWS STS + IAM API `2011-06-15` | 2 | SDK | aws-sdk-go-v2 @ v1.47.1 | 2 | [3](#aws-iam-sts-style) | [3](#aws-iam-sts-style) |
-| [aws-s3-style](adapters/aws-s3-style/) | Amazon S3 API `2006-03-01` | 10 | SDK | aws-sdk-go-v2 @ v1.47.1<br>aws-sdk-js-v3 @ 3.1184.0 (floor) | 23 | [8](#aws-s3-style) | [18](#aws-s3-style) |
+| [aws-iam-sts-style](adapters/aws-iam-sts-style/) | AWS STS + IAM API `2011-06-15` | 2 | SDK | aws-sdk-go-v2 @ v1.47.5 | 2 | [3](#aws-iam-sts-style) | [3](#aws-iam-sts-style) |
+| [aws-s3-style](adapters/aws-s3-style/) | Amazon S3 API `2006-03-01` | 10 | SDK | aws-sdk-go-v2 @ v1.47.5<br>aws-sdk-js-v3 @ 3.1184.0 (floor) | 23 | [8](#aws-s3-style) | [18](#aws-s3-style) |
 | [azure-devops-style](adapters/azure-devops-style/) | Azure DevOps REST API `7.1` | 17 | VM | — | — | [8](#azure-devops-style) | [6](#azure-devops-style) |
 | [azure-servicebus-style](adapters/azure-servicebus-style/) | Azure Service Bus + Storage `2024-01-01` | 18 | VM | — | — | [6](#azure-servicebus-style) | [3](#azure-servicebus-style) |
 | [azure-storage-style](adapters/azure-storage-style/) | Azure Storage Blob REST API `2024-08-04` | 9 | VM | — | — | [6](#azure-storage-style) | [3](#azure-storage-style) |
@@ -63,7 +63,7 @@ Behavior columns come in two kinds: **verified** (an official SDK was driven aga
 | [drive-style](adapters/drive-style/) | Google Drive API `v3` | 13 | SDK | google-api-go-client @ v0.299.0 | 8 | [7](#drive-style) | [5](#drive-style) |
 | [dropbox-style](adapters/dropbox-style/) | Dropbox API `2` | 8 | VM | — | — | [8](#dropbox-style) | [4](#dropbox-style) |
 | [dune-style](adapters/dune-style/) | Dune Analytics API `v1` | 6 | VM | — | — | [5](#dune-style) | [4](#dune-style) |
-| [dynamodb-style](adapters/dynamodb-style/) | Amazon DynamoDB API `2012-08-10` | 1 | SDK + VM | aws-sdk-go-v2 @ v1.47.1 | 8 | [8](#dynamodb-style) | [5](#dynamodb-style) |
+| [dynamodb-style](adapters/dynamodb-style/) | Amazon DynamoDB API `2012-08-10` | 1 | SDK + VM | aws-sdk-go-v2 @ v1.47.5 | 8 | [8](#dynamodb-style) | [5](#dynamodb-style) |
 | [echo-style](adapters/echo-style/) | gRPC echo demo `1.0` | 0 (+1 ws) | boot | — | — | — | — |
 | [emailoctopus-style](adapters/emailoctopus-style/) | EmailOctopus API `2.0.0` | 21 | VM | — | — | [2](#emailoctopus-style) | [3](#emailoctopus-style) |
 | [entra-id-style](adapters/entra-id-style/) | Microsoft Graph / Entra ID `v1.0` | 10 | SDK | microsoft-graph-client @ 3.0.7 (floor) | 9 | [8](#entra-id-style) | [3](#entra-id-style) |
@@ -74,6 +74,7 @@ Behavior columns come in two kinds: **verified** (an official SDK was driven aga
 | [fattureincloud-style](adapters/fattureincloud-style/) | Fatture in Cloud API v2 `2.0.29` | 42 | VM | — | — | [3](#fattureincloud-style) | [6](#fattureincloud-style) |
 | [firebase-style](adapters/firebase-style/) | Firebase Auth + Firestore + Cloud Messaging API `v1` | 22 | VM | — | — | [4](#firebase-style) | [8](#firebase-style) |
 | [ga4-style](adapters/ga4-style/) | Google Analytics Data API + Admin API `v1beta` | 7 | SDK | google-api-go-client @ v0.299.0 | 7 | [4](#ga4-style) | [3](#ga4-style) |
+| [gamelift-style](adapters/gamelift-style/) | Amazon GameLift Servers `2015-10-01` | 3 | SDK | aws-sdk-go-v2 @ v1.47.5 | 4 | [2](#gamelift-style) | [3](#gamelift-style) |
 | [gcalendar-style](adapters/gcalendar-style/) | Google Calendar API `v3` | 10 | SDK | google-api-go-client @ v0.299.0 | 8 | [4](#gcalendar-style) | [2](#gcalendar-style) |
 | [gdocs-style](adapters/gdocs-style/) | Google Docs API `v1` | 5 | SDK | google-api-go-client @ v0.299.0 | 5 | [3](#gdocs-style) | [5](#gdocs-style) |
 | [github-style](adapters/github-style/) | GitHub REST + GraphQL API `2022-11-28` | 30 +GQL | SDK | go-github/v89 @ v89.0.0<br>octokit @ 5.0.5 (floor) | 7 | [7](#github-style) | [5](#github-style) |
@@ -120,7 +121,7 @@ Behavior columns come in two kinds: **verified** (an official SDK was driven aga
 | [signin-with-apple-style](adapters/signin-with-apple-style/) | Sign in with Apple `v2` | 3 | VM | — | — | [3](#signin-with-apple-style) | [2](#signin-with-apple-style) |
 | [slack-style](adapters/slack-style/) | Slack Web API `1.0` | 7 | SDK | slack-node @ 8.2.0 (floor) | 4 | [6](#slack-style) | [2](#slack-style) |
 | [smartbill-style](adapters/smartbill-style/) | SmartBill Cloud API `1.0` | 18 | VM | — | — | [3](#smartbill-style) | [4](#smartbill-style) |
-| [sqs-style](adapters/sqs-style/) | Amazon SQS API `2012-11-05` | 2 | SDK + VM | aws-sdk-go-v2 @ v1.47.1 | 6 | [4](#sqs-style) | [5](#sqs-style) |
+| [sqs-style](adapters/sqs-style/) | Amazon SQS API `2012-11-05` | 2 | SDK + VM | aws-sdk-go-v2 @ v1.47.5 | 6 | [4](#sqs-style) | [5](#sqs-style) |
 | [square-style](adapters/square-style/) | Square API `2024-08-21` | 18 | SDK | square-node @ 45.1.0 (floor) | 4 | [7](#square-style) | [2](#square-style) |
 | [stripe-style](adapters/stripe-style/) | Stripe API `2025-01-27.acacia` | 158 | SDK | stripe-go/v86 @ v86.3.0<br>stripe-node @ 22.6.2 (floor) | 9 | [7](#stripe-style) | [5](#stripe-style) |
 | [tenderly-style](adapters/tenderly-style/) | Tenderly Simulation API `v1` | 5 | VM | — | — | [3](#tenderly-style) | [4](#tenderly-style) |
@@ -163,7 +164,7 @@ sections in `conformance/node/tests/*.test.ts`).
 - deletePost removes the record from search
 - refreshSession rotates the token pair via the SDK
 
-### aws-sdk-go-v2 @ v1.47.1
+### aws-sdk-go-v2 @ v1.47.5
 
 **aws-s3-style**
 
@@ -202,6 +203,13 @@ sections in `conformance/node/tests/*.test.ts`).
 - Query BETWEEN + ScanIndexForward=false
 - Scan with FilterExpression
 - typed ResourceNotFoundException surface
+
+**gamelift-style**
+
+- Start and describe placement over RPCv2 CBOR, replay fulfillment and reject late cancellation
+- Describe and search sessions across pages, reserve the last seat under contention
+- Cancel a pending placement by ID and verify timeout and failure outcomes
+- Send, receive and acknowledge a placement notification through SQS
 
 **sqs-style**
 
@@ -4599,6 +4607,39 @@ behavior notes live in each adapter's README.
 - `GET` `/v1admin/properties` — query, auth, stateful, paginate, errors, clock
 - `GET` `/v1admin/properties/{property}/dataStreams` — query, params, auth, stateful, paginate, errors, clock
 - `POST` `/v1beta/properties/{resource}` — body, params, auth, stateful, filter, errors, clock
+
+</details>
+
+### gamelift-style
+
+**Covered** — 3 routes
+
+<details><summary>Routes</summary>
+
+| Method | Route |
+|---|---|
+| POST | `/service/GameLift/operation/{operation}` |
+| POST | `/` |
+| POST | `/_stunt/placements/{id}` |
+
+</details>
+
+**Missing** (2)
+
+- Fleet provisioning, game server processes and latency-based placement
+- Automatic notification delivery and reservation expiry
+
+**Deviations** (3)
+
+- A fixture resolves pending placements and returns an unsigned SNS envelope for replay
+- One synthetic fleet, one region and a limited set of search filters and sort orders
+- SigV4 uses example credentials and omits IAM policy and expiry checks
+
+<details><summary>Derived behavior tags (static — from scripts/*.star, not SDK-verified)</summary>
+
+- `POST` `/service/GameLift/operation/{operation}` — query, params, stateful, errors, clock
+- `POST` `/` — body, query, stateful, clock
+- `POST` `/_stunt/placements/{id}` — body, params, auth, stateful, errors, clock
 
 </details>
 

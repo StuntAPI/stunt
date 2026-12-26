@@ -493,6 +493,14 @@ adapters:
       - "No runPivotReport, batchRunReports, getMetadata, or checkCompatibility"
       - "No Admin write ops: account/property/dataStream create, patch, delete"
       - "No googleAdsLinks, firebaseLinks, audiences, or conversionEvents"
+  gamelift-style:
+    deviations:
+      - "A fixture resolves pending placements and returns an unsigned SNS envelope for replay"
+      - "One synthetic fleet, one region and a limited set of search filters and sort orders"
+      - "SigV4 uses example credentials and omits IAM policy and expiry checks"
+    missing:
+      - "Fleet provisioning, game server processes and latency-based placement"
+      - "Automatic notification delivery and reservation expiry"
   gcalendar-style:
     deviations:
       - "Event create without start/end defaults them (now+30m, +90m); real API requires both"

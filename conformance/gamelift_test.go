@@ -95,6 +95,7 @@ func TestGameLiftSDKConformance(t *testing.T) {
 	if err := json.Unmarshal([]byte(envelope.Message), &event); err != nil || event.Detail.Type != "PlacementFulfilled" || event.Detail.Port != "7777" || event.Detail.PlayerGatewayStatus != "DISABLED" || event.Detail.GameSessionArn != *p.GameSessionArn {
 		t.Fatalf("event %#v, error %v", event, err)
 	}
+	Record(t, "aws-sdk-go-v2", "gamelift-style", "Start and describe placement over RPCv2 CBOR, replay fulfillment and reject late cancellation")
 	join := &gamelift.CreatePlayerSessionsInput{GameSessionId: p.GameSessionArn, PlayerIds: []string{"second"}}
 	players, err := client.CreatePlayerSessions(ctx, join)
 	if err != nil || len(players.PlayerSessions) != 1 || players.PlayerSessions[0].Status != "RESERVED" {
@@ -140,6 +141,7 @@ func TestGameLiftSDKConformance(t *testing.T) {
 		t.Fatalf("last seat: expected one success and one full game, got %v and %v", one, two)
 	}
 
+	Record(t, "aws-sdk-go-v2", "gamelift-style", "Describe and search sessions across pages, reserve the last seat under contention")
 	for id, status := range map[string]string{"late": "TIMED_OUT", "cancel": "CANCELLED", "fail": "FAILED"} {
 		start(id)
 		gameTransition(t, base, id, status, 200)
@@ -162,6 +164,7 @@ func TestGameLiftSDKConformance(t *testing.T) {
 	if !strings.Contains(gameTransition(t, base, "queued", "CANCELLED", 200), queueARN) {
 		t.Fatal("wrong resource in cancellation event")
 	}
+	Record(t, "aws-sdk-go-v2", "gamelift-style", "Cancel a pending placement by ID and verify timeout and failure outcomes")
 	bad := cfg
 	bad.Credentials = credentials.NewStaticCredentialsProvider("AKIAIOSFODNN7EXAMPLE", "wrong", "")
 	_, err = gamelift.NewFromConfig(bad).SearchGameSessions(ctx, search)
@@ -188,4 +191,5 @@ func TestGameLiftSDKConformance(t *testing.T) {
 	if err != nil || len(deleted.Successful) != 1 {
 		t.Fatalf("delete: %#v %v", deleted, err)
 	}
+	Record(t, "aws-sdk-go-v2", "gamelift-style", "Send, receive and acknowledge a placement notification through SQS")
 }
