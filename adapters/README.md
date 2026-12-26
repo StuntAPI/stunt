@@ -28,6 +28,7 @@ The unbranded, generic adapter scaffold (`stunt adapter new`) is unaffected by t
 
 | Directory | Simulates | Backing |
 |---|---|---|
+| [`adapters/paddle-style`](paddle-style/) | a Paddle-style Billing API (checkout, full refunds, signed events) | Collection + Starlark |
 | `adapters/stripe-style` | a Stripe-style payments API (charges, customers, balance, events) | Collection + Starlark |
 | `adapters/drive-style` | a Google-Drive-style files API (files, folders, about/quota) | Blob + Collection |
 | `adapters/twitter-style` | an X.com / Twitter-style API (auth, tweets, users, timeline) | Identity + Collection (pure-mock) |
@@ -333,6 +334,7 @@ events_emit("push", payload, {"X-Hub-Signature-256": "sha256=" + sig, "X-GitHub-
 
 | Adapter | Signed? | Header | Mock secret | Enc |
 |---------|:-------:|--------|-------------|:---:|
+| paddle-style | yes | `Paddle-Signature` (`ts=;h1=`) | `pdl_ntfset_stunt_mock_0123456789abcdef0123456789abcdef` | hex |
 | stripe-style | yes | `Stripe-Signature` (`t=,v1=`) | `whsec_stunt_mock_0123456789abcdef0123456789abcdef` | hex |
 | github-style | yes | `X-Hub-Signature-256` | `stunt_mock_github_webhook_secret_2026` | hex |
 | shopify-style | yes | `X-Shopify-Hmac-SHA256` | `shpss_stunt_mock_api_client_secret` | base64 |

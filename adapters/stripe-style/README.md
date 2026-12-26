@@ -300,7 +300,13 @@ Create sessions in `payment` / `subscription` / `setup` mode with
 `cancel_url` (supporting `{CHECKOUT_SESSION_ID}` substitution), `customer` or
 `customer_email`.
 
-Completion is driven through the hosted page — the session's `url` is
+For clients that validate [test-mode Checkout URLs](https://docs.stripe.com/api/checkout/sessions/create),
+run `stunt up --profile hosted-checkout`. New sessions then have a `cs_test_`
+ID and a URL of the form `https://checkout.stripe.com/c/pay/{id}`.
+**Keep requests local.** Extract the path and GET it against the simulator
+with redirects disabled. Never visit the returned absolute URL.
+
+By default the session's `url` is
 `/c/pay/{id}` (no auth, like a real hosted page). `GET`ting it:
 
 - **payment mode** — creates + confirms the PaymentIntent and its charge,

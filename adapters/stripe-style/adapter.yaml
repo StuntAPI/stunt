@@ -12,6 +12,9 @@ api:
   name: "Stripe API"
   version: "2025-01-27.acacia"
 
+profiles:
+  hosted-checkout: "Return absolute test-mode Checkout URLs for clients that validate the host and session ID"
+
 # Endpoints — each maps a route + method to a Starlark handler.
 # Route matching is first-match-wins in file order, so literal routes
 # (e.g. /v1/invoices/upcoming) are always listed BEFORE parameterized

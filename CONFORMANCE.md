@@ -29,7 +29,7 @@ same as *no client existing*.
 
 **Version annotations.** A version with no annotation is an exact `go.mod` entry, so a run reproduces from it. *(floor)* marks a declared *minimum* — the npm caret range in `package.json` — so the version actually exercised may be higher than the one printed. Prefer a pinned version when you need to reproduce a run exactly.
 
-**99 adapters** — 2 SDK+VM, 34 SDK-only, 59 VM-only, 4 boot-tier.
+**100 adapters** — 2 SDK+VM, 34 SDK-only, 60 VM-only, 4 boot-tier.
 
 **45 adapters carry derived provider-surface coverage**: their real-API route totals come from the route tables embedded in the pinned official SDKs (Google Discovery docs inside `google-api-go-client`; generated tables inside the Node clients) or from official specs vendored under `conformance/surfaces/` (refreshed by `just surfaces-fetch`) — mechanical and network-free at generation time. For those rows the derived not-implemented list supplements the curated Missing column; adapters without one have no trustworthy machine-readable surface and stay fully curated.
 
@@ -99,6 +99,7 @@ Behavior columns come in two kinds: **verified** (an official SDK was driven aga
 | [oneinch-style](adapters/oneinch-style/) | 1inch Aggregation Protocol API `v6.0` | 5 | VM | — | — | [3](#oneinch-style) | [4](#oneinch-style) |
 | [onfido-style](adapters/onfido-style/) | Onfido API `v3.6` | 7 | VM | — | — | [5](#onfido-style) | [6](#onfido-style) |
 | [opensea-style](adapters/opensea-style/) | OpenSea API `2.0.0` | 7 | VM | — | — | [4](#opensea-style) | [4](#opensea-style) |
+| [paddle-style](adapters/paddle-style/) | Paddle Billing `1` | 5 | VM | — | — | [1](#paddle-style) | [4](#paddle-style) |
 | [paypal-style](adapters/paypal-style/) | PayPal Orders API `v2` | 17 | VM | — | — | [6](#paypal-style) | [8](#paypal-style) |
 | [persona-style](adapters/persona-style/) | Persona Inquiry API `2023-01-05` | 5 | VM | — | — | [5](#persona-style) | [6](#persona-style) |
 | [photos-style](adapters/photos-style/) | Google Photos Library API `v1` | 12 | VM | — | — | [5](#photos-style) | [5](#photos-style) |
@@ -122,7 +123,7 @@ Behavior columns come in two kinds: **verified** (an official SDK was driven aga
 | [smartbill-style](adapters/smartbill-style/) | SmartBill Cloud API `1.0` | 18 | VM | — | — | [3](#smartbill-style) | [4](#smartbill-style) |
 | [sqs-style](adapters/sqs-style/) | Amazon SQS API `2012-11-05` | 2 | SDK + VM | aws-sdk-go-v2 @ v1.47.1 | 6 | [4](#sqs-style) | [5](#sqs-style) |
 | [square-style](adapters/square-style/) | Square API `2024-08-21` | 18 | SDK | square-node @ 45.1.0 (floor) | 4 | [7](#square-style) | [2](#square-style) |
-| [stripe-style](adapters/stripe-style/) | Stripe API `2025-01-27.acacia` | 158 | SDK | stripe-go/v86 @ v86.3.0<br>stripe-node @ 22.6.2 (floor) | 9 | [7](#stripe-style) | [5](#stripe-style) |
+| [stripe-style](adapters/stripe-style/) | Stripe API `2025-01-27.acacia` | 158 | SDK | stripe-go/v86 @ v86.3.0<br>stripe-node @ 22.6.2 (floor) | 9 | [7](#stripe-style) | [6](#stripe-style) |
 | [tenderly-style](adapters/tenderly-style/) | Tenderly Simulation API `v1` | 5 | VM | — | — | [3](#tenderly-style) | [4](#tenderly-style) |
 | [thegraph-style](adapters/thegraph-style/) | The Graph (GraphQL over subgraphs) `1.0` | 1 +GQL | VM | — | — | [3](#thegraph-style) | [2](#thegraph-style) |
 | [threads-style](adapters/threads-style/) | Threads API (Meta) `v1.0` | 8 | VM | — | — | [3](#threads-style) | [6](#threads-style) |
@@ -1304,6 +1305,11 @@ Named by their `// =====` section markers.
 - listings carry the Seaport ask shape: the NFT in offer, payment in consideration
 - offers invert the shape: payment in offer, the NFT in consideration
 - created offers are stateful, deterministic, and defaulted
+
+**paddle-style**
+
+- reject malformed checkout items and unsupported collection modes
+- reject partial refunds and credits before reserving funds
 
 **paypal-style**
 
@@ -6723,6 +6729,43 @@ behavior notes live in each adapter's README.
 
 </details>
 
+### paddle-style
+
+**Covered** — 5 routes
+
+<details><summary>Routes</summary>
+
+| Method | Route |
+|---|---|
+| POST | `/transactions` |
+| GET | `/transactions/{id}` |
+| POST | `/_stunt/transactions/{id}/complete` |
+| POST | `/adjustments` |
+| GET | `/adjustments/{id}` |
+
+</details>
+
+**Missing** (1)
+
+- Catalog, subscriptions, customers, partial refunds, credits, disputes and manual collection
+
+**Deviations** (4)
+
+- Sandbox key prefix check only. One automatic, tax-inclusive inline item and an explicit HTTPS checkout URL are required
+- Simulator-only POST /_stunt/transactions/{id}/complete substitutes for Paddle.js
+- Sandbox approval runs immediately after adjustment.created, before the create response returns
+- Responses and events expose a subset of fields. No tax calculation or delivery retries
+
+<details><summary>Derived behavior tags (static — from scripts/*.star, not SDK-verified)</summary>
+
+- `POST` `/transactions` — body, stateful, webhooks, clock
+- `GET` `/transactions/{id}` — params, stateful
+- `POST` `/_stunt/transactions/{id}/complete` — params, stateful, webhooks, clock
+- `POST` `/adjustments` — body, stateful, webhooks, clock
+- `GET` `/adjustments/{id}` — params, stateful
+
+</details>
+
 ### paypal-style
 
 **Covered** — 17 routes
@@ -8648,10 +8691,11 @@ behavior notes live in each adapter's README.
 - No /v1/billing/meters or meter event stream endpoints
 - No ephemeral keys or Apple Pay domain endpoints
 
-**Deviations** (5)
+**Deviations** (6)
 
 - Test clocks are one global time offset shared by all objects, not per-object clocks
 - No proration lines on item changes; proration_behavior accepted but treated as none
+- Checkout URLs are relative by default. The hosted-checkout profile returns absolute test-mode URLs
 - Checkout hosted page auto-completes 3DS/SCA cards instead of issuing a challenge
 - Webhooks go to one sink; registered endpoints gate event types, not per-endpoint URLs
 - Lifecycles compressed: refunds settle at +3s, payouts at +60s, disputes in 1 day

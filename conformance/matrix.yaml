@@ -770,6 +770,14 @@ adapters:
       - "No listing creation or order cancellation (offer creation only)"
       - "No account lookup (GET /api/v2/accounts/{address})"
       - "No NFT transfer history endpoint (chain/{chain}/transfers)"
+  paddle-style:
+    deviations:
+      - "Sandbox key prefix check only. One automatic, tax-inclusive inline item and an explicit HTTPS checkout URL are required"
+      - "Simulator-only POST /_stunt/transactions/{id}/complete substitutes for Paddle.js"
+      - "Sandbox approval runs immediately after adjustment.created, before the create response returns"
+      - "Responses and events expose a subset of fields. No tax calculation or delivery retries"
+    missing:
+      - "Catalog, subscriptions, customers, partial refunds, credits, disputes and manual collection"
   paypal-style:
     deviations:
       - "Payer approval endpoint /approve is simulator-only; real flow is browser rel=approve"
@@ -1053,6 +1061,7 @@ adapters:
     deviations:
       - "Test clocks are one global time offset shared by all objects, not per-object clocks"
       - "No proration lines on item changes; proration_behavior accepted but treated as none"
+      - "Checkout URLs are relative by default. The hosted-checkout profile returns absolute test-mode URLs"
       - "Checkout hosted page auto-completes 3DS/SCA cards instead of issuing a challenge"
       - "Webhooks go to one sink; registered endpoints gate event types, not per-endpoint URLs"
       - "Lifecycles compressed: refunds settle at +3s, payouts at +60s, disputes in 1 day"

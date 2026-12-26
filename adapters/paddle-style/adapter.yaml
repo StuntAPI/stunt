@@ -1,0 +1,33 @@
+id: paddle-style
+name: "Paddle-style Billing simulator (unofficial)"
+version: "0.1.0"
+api:
+  name: "Paddle Billing"
+  version: "1"
+
+endpoints:
+  - route: /transactions
+    method: POST
+    handler: scripts/transactions.star#on_create_transaction
+  - route: /transactions/{id}
+    method: GET
+    handler: scripts/transactions.star#on_get_transaction
+  - route: /_stunt/transactions/{id}/complete
+    method: POST
+    concurrency_key: id
+    handler: scripts/transactions.star#on_complete
+  - route: /adjustments
+    method: POST
+    handler: scripts/adjustments.star#on_create_adjustment
+  - route: /adjustments/{id}
+    method: GET
+    handler: scripts/adjustments.star#on_get_adjustment
+
+resources:
+  - name: transactions
+    kind: collection
+  - name: adjustments
+    kind: collection
+
+identity:
+  token_scheme: bearer

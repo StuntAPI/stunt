@@ -1,11 +1,11 @@
 {
   "summary": {
-    "adapters": 99,
+    "adapters": 100,
     "checks": 254,
     "tiers": {
       "sdk_and_vm": 2,
       "sdk_only": 34,
-      "vm_only": 59,
+      "vm_only": 60,
       "boot": 4
     },
     "sdk_languages": [
@@ -190365,6 +190365,101 @@
       ]
     },
     {
+      "id": "paddle-style",
+      "display_name": "Paddle-style Billing simulator (unofficial)",
+      "adapter_version": "0.1.0",
+      "real_hosts": [],
+      "api_name": "Paddle Billing",
+      "api_version": "1",
+      "routes": 5,
+      "verification": "VM",
+      "sdks": [],
+      "behaviors": [],
+      "vm_behaviors": [
+        "reject malformed checkout items and unsupported collection modes",
+        "reject partial refunds and credits before reserving funds"
+      ],
+      "missing": [
+        "Catalog, subscriptions, customers, partial refunds, credits, disputes and manual collection"
+      ],
+      "deviations": [
+        "Sandbox key prefix check only. One automatic, tax-inclusive inline item and an explicit HTTPS checkout URL are required",
+        "Simulator-only POST /_stunt/transactions/{id}/complete substitutes for Paddle.js",
+        "Sandbox approval runs immediately after adjustment.created, before the create response returns",
+        "Responses and events expose a subset of fields. No tax calculation or delivery retries"
+      ],
+      "covered": [
+        {
+          "method": "POST",
+          "route": "/transactions"
+        },
+        {
+          "method": "GET",
+          "route": "/transactions/{id}"
+        },
+        {
+          "method": "POST",
+          "route": "/_stunt/transactions/{id}/complete"
+        },
+        {
+          "method": "POST",
+          "route": "/adjustments"
+        },
+        {
+          "method": "GET",
+          "route": "/adjustments/{id}"
+        }
+      ],
+      "derived_behaviors": [
+        {
+          "method": "POST",
+          "route": "/transactions",
+          "tags": [
+            "body",
+            "stateful",
+            "webhooks",
+            "clock"
+          ]
+        },
+        {
+          "method": "GET",
+          "route": "/transactions/{id}",
+          "tags": [
+            "params",
+            "stateful"
+          ]
+        },
+        {
+          "method": "POST",
+          "route": "/_stunt/transactions/{id}/complete",
+          "tags": [
+            "params",
+            "stateful",
+            "webhooks",
+            "clock"
+          ]
+        },
+        {
+          "method": "POST",
+          "route": "/adjustments",
+          "tags": [
+            "body",
+            "stateful",
+            "webhooks",
+            "clock"
+          ]
+        },
+        {
+          "method": "GET",
+          "route": "/adjustments/{id}",
+          "tags": [
+            "params",
+            "stateful"
+          ]
+        }
+      ]
+    },
+    {
       "id": "paypal-style",
       "display_name": "PayPal Orders v2-style API simulator (unofficial)",
       "adapter_version": "0.2.0",
@@ -200506,6 +200601,7 @@
       "deviations": [
         "Test clocks are one global time offset shared by all objects, not per-object clocks",
         "No proration lines on item changes; proration_behavior accepted but treated as none",
+        "Checkout URLs are relative by default. The hosted-checkout profile returns absolute test-mode URLs",
         "Checkout hosted page auto-completes 3DS/SCA cards instead of issuing a challenge",
         "Webhooks go to one sink; registered endpoints gate event types, not per-endpoint URLs",
         "Lifecycles compressed: refunds settle at +3s, payouts at +60s, disputes in 1 day"
