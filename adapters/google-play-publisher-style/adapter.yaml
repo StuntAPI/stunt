@@ -44,7 +44,24 @@ endpoints:
     method: POST
     handler: scripts/store.star#refund
     concurrency_key: package
+  - route: /androidpublisher/v3/applications/{package}/orders:batchGet
+    method: GET
+    handler: scripts/store.star#batch
+    concurrency_key: package
+  - route: /androidpublisher/v3/applications/{package}/purchases/products/{sku}/tokens/{token}
+    method: GET
+    handler: scripts/store.star#legacy
+    concurrency_key: package
+  - route: /_stunt/{package}/advance
+    method: PUT
+    handler: scripts/store.star#advance
+    concurrency_key: package
+  - route: /_stunt/{package}/delivery
+    method: PUT
+    handler: scripts/store.star#delivery
+    concurrency_key: package
 profiles:
+  store-throttled: "Return a quota error on authenticated requests"
   store-unavailable: "Return a temporary server error before processing an authenticated store operation"
   lost-ack: "Commit consumption or acknowledgement but return a server error to the caller"
 identity:

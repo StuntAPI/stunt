@@ -85,6 +85,9 @@ func (f *fixtures) play() {
 	f.save("play-single", state)
 	offers["quantity"], offers["refundableQuantity"] = 3, 3
 	f.save("play-purchased", state)
+	state["pendingReviews"] = object{"order-1": "review-token"}
+	f.save("play-review", state)
+	delete(state, "pendingReviews")
 	emit("purchased", "oneTimeProductNotification", object{
 		"version":          "1.0",
 		"notificationType": 1,
@@ -197,6 +200,12 @@ func (f *fixtures) play() {
 		emit(p.name, "subscriptionNotification", object{"version": "1.0", "notificationType": p.event, "purchaseToken": token})
 	}
 
+	installment := object{"initialCommittedPaymentsCount": 3, "remainingCommittedPaymentsCount": 2}
+	line := object{"productId": "premium", "expiryTime": f.now.AddDate(0, 0, 30).Format(time.RFC3339), "latestSuccessfulOrderId": "order-2", "autoRenewingPlan": object{"autoRenewEnabled": true, "installmentDetails": installment}, "offerDetails": object{"basePlanId": "installments"}}
+	sub := object{"kind": "androidpublisher#subscriptionPurchaseV2", "subscriptionState": "SUBSCRIPTION_STATE_ACTIVE", "acknowledgementState": "ACKNOWLEDGEMENT_STATE_ACKNOWLEDGED", "startTime": at.Format(time.RFC3339), "lineItems": []object{line}, "externalAccountIdentifiers": object{"obfuscatedExternalAccountId": f.owner}, "testPurchase": object{}}
+	f.save("play-installment", object{"clientKey": public, "products": object{}, "voids": []object{}, "subscriptions": object{"sub-token": sub}})
+	emit("review", "pendingRefundReviewNotification", object{"version": "1.0", "pendingRefundToken": "review-token", "orderId": "order-1", "refundReason": 7, "obfuscatedAccountId": f.owner})
+	emit("test", "testNotification", object{"version": "1.0"})
 	f.mixedPurchase(public, at, emit)
 }
 
