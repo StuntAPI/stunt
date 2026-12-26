@@ -387,7 +387,7 @@ endpoints:
     concurrency_key: session   # calls with the same {session} run one at a time
 ```
 
-The route must contain `{concurrency_key}` (validated at adapter load). Calls with different keys still run in parallel; the lock is released when the handler returns, across every early-return path. This is the recommended fix whenever a handler's correctness depends on more than one store operation being atomic.
+Use `concurrency_key: "*"` to share a lock across the endpoints marked with `"*"` in one service. Other keys must name a path parameter on the route. Calls with different keys still run in parallel; the lock is released when the handler returns, across every early-return path. This is the recommended fix whenever a handler's correctness depends on more than one store operation being atomic.
 
 ## State persistence
 Adapter state (collections, KV stores, blobs) persists on disk in `.stunt/state/` next to your

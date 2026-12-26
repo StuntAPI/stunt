@@ -107,6 +107,7 @@ type Endpoint struct {
 	Method  string       `yaml:"method"`  // HTTP verb, or "" for any
 	Handler string       `yaml:"handler"` // "scripts/x.star#on_post"
 	Rules   []rules.Rule `yaml:"rules"`
+	// Use "*" for one shared lock across all endpoints marked "*".
 	// ConcurrencyKey, when set to a path-param name (e.g. "session"), serializes
 	// concurrent calls to this endpoint that share that param's value — the
 	// handler runs under a per-key lock so a read-modify-write across stores is
@@ -244,7 +245,7 @@ var profileNameRe = regexp.MustCompile(`^[a-z0-9][a-z0-9-]*$`)
 // ../../etc/passwd), applying the same containment check as ReadFile.
 func (a *Adapter) resolveHandlerPaths() error {
 	for _, ep := range a.Endpoints {
-		if ep.ConcurrencyKey != "" && !strings.Contains(ep.Route, "{"+ep.ConcurrencyKey+"}") {
+		if ep.ConcurrencyKey != "" && ep.ConcurrencyKey != "*" && !strings.Contains(ep.Route, "{"+ep.ConcurrencyKey+"}") {
 			return fmt.Errorf("adapter: endpoint %q: concurrency_key %q is not a path param in route %q", ep.Handler, ep.ConcurrencyKey, ep.Route)
 		}
 	}
