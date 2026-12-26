@@ -25,21 +25,12 @@ def _user_for_token(req):
     token = _bearer(req)
     if token == "":
         return None
-    claims = _verify_access_jwt(token)
-    if claims == None:
+    doc = store_collection("tokens").get(token)
+    if doc == None or clock.now_unix() >= doc.get("expires_at", 0):
         return None
-    c = store_collection("tokens")
-    doc = c.get(token)
-    if doc == None:
-        return None
-    exp = doc.get("expires_at", 0)
-    if exp != None and exp != 0 and clock.now_unix() > exp:
-        return None
-    # Cross-check the token's aud against the client_id recorded at mint
-    # time (defends against a minted token being replayed against another
-    # API audience).
-    want_aud = doc.get("client_id", "")
-    if want_aud != "" and claims.get("aud", "") != want_aud:
+    tenant = doc.get("tenant", "common")
+    claims = _verify_access_jwt(token, _issuer(tenant))
+    if claims == None or claims.get("aud") != doc.get("audience", doc["client_id"]):
         return None
     return doc
 
@@ -147,16 +138,22 @@ def _b64url(s):
             out += "_"
     return out
 
-# _mint_jwt builds a real RS256-signed access token (header.payload.sig).
-# The payload encodes the user id, scopes, issuer, audience (client_id) and
-# iat/exp (1h TTL) so downstream verifiers can validate it with the JWKS at
-# /common/discovery/v2.0/keys. The nonce (typically the access_seq) ensures
-# each token is unique even when refreshing for the same user.
-def _mint_jwt(sub, scopes, name, nonce, aud):
-    now = clock.now_unix()
-    header = crypto.base64url_encode('{"alg":"RS256","typ":"JWT","kid":"' + _JWT_KID + '"}')
-    payload_parts = '{"sub":"' + sub + '","name":"' + name + '","scp":"' + scopes + '","nonce":"' + nonce + '","iss":"' + _JWT_ISS + '","aud":"' + aud + '","iat":' + str(now) + ',"exp":' + str(now + 3599) + '}'
-    payload = crypto.base64url_encode(payload_parts)
+_LOGIN = "https://login.microsoftonline.com/"
+_TOKEN_TTL = 3599
+
+def _tenant_id(tenant):
+    return "mock-tenant" if tenant == "common" else tenant
+
+def _issuer(tenant):
+    return _LOGIN + _tenant_id(tenant) + "/v2.0"
+
+def _sign_token(tenant, audience, claims, now):
+    claims.update({
+        "iss": _issuer(tenant), "tid": _tenant_id(tenant), "aud": audience,
+        "iat": now, "nbf": now, "exp": now + _TOKEN_TTL, "ver": "2.0",
+    })
+    header = crypto.base64url_encode(json.encode({"alg": "RS256", "typ": "JWT", "kid": _JWT_KID}))
+    payload = crypto.base64url_encode(json.encode(claims))
     signing_input = header + "." + payload
     sig = crypto.rsa_sign(_JWT_PRIVATE_KEY, signing_input, encoding="base64url")
     return signing_input + "." + sig
@@ -211,10 +208,10 @@ def _claim_int(v):
 #   - JOSE header alg=="RS256" and kid == the served JWKS kid
 #   - RSA-SHA256 signature over header.payload verified with the JWKS
 #     public key (crypto.rsa_verify)
-#   - exp in the future (clock.now_unix()), iss == the mock tenant issuer,
+#   - exp in the future (clock.now_unix()), iss matches the stored tenant,
 #     aud present and non-empty
 # Returns the claims dict, or None when the token fails any check.
-def _verify_access_jwt(token):
+def _verify_access_jwt(token, issuer):
     if token == "" or token == None:
         return None
     header = _jwt_json(token, 0)
@@ -235,13 +232,12 @@ def _verify_access_jwt(token):
         return None
     if clock.now_unix() >= exp:
         return None
-    if claims.get("iss", "") != _JWT_ISS:
+    if claims.get("iss", "") != issuer:
         return None
     if claims.get("aud", "") == "":
         return None
     return claims
 _JWT_KID = "mock-entra-kid-1"
-_JWT_ISS = "https://login.microsoftonline.com/mock-tenant/v2.0"
 _JWT_PRIVATE_KEY = """-----BEGIN PRIVATE KEY-----
 MIIEowIBAAKCAQEAvr9/xXKqJmLa53C2IDf3DUu83XmYEwqLbxD62LJg7x+aLJ1d
 1uFHDiCphI5ab6d1fEx6BKa0CVJ9VG74+Fg5vM07SgztJgWvHpFGDM4lB5v/BCe4

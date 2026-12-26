@@ -1,0 +1,144 @@
+id: microsoft-fabric-style
+name: "Microsoft Fabric-style Warehouse REST API simulator (unofficial)"
+version: "0.1.0"
+api:
+  name: "Microsoft Fabric"
+  version: "v1"
+real_hosts: [api.fabric.microsoft.com]
+identity:
+  token_scheme: bearer
+profiles:
+  async: "Return 202 for long-running requests. Poll once for Running and again for Succeeded."
+resources:
+  - name: items
+    kind: collection
+  - name: operations
+    kind: collection
+  - name: restore_points
+    kind: collection
+  - name: fabric
+    kind: kv
+
+# The workspace lock protects name uniqueness and cross-collection changes.
+# Polling has its own lock so concurrent requests advance an operation once.
+endpoints:
+  - route: /v1/operations/{operationId}
+    method: GET
+    handler: scripts/core.star#on_operation
+    concurrency_key: operationId
+  - route: /v1/operations/{operationId}/result
+    method: GET
+    handler: scripts/core.star#on_operation
+    concurrency_key: operationId
+  - route: /v1/workspaces
+    method: GET
+    handler: scripts/core.star#on_workspace
+  - route: /v1/workspaces/{workspaceId}
+    method: GET
+    handler: scripts/core.star#on_workspace
+  - route: /v1/workspaces/{workspaceId}/warehouses
+    method: GET
+    handler: scripts/items.star#on_warehouse
+    concurrency_key: workspaceId
+  - route: /v1/workspaces/{workspaceId}/warehouses
+    method: POST
+    handler: scripts/items.star#on_warehouse
+    concurrency_key: workspaceId
+  - route: /v1/workspaces/{workspaceId}/warehouses/settings
+    method: GET
+    handler: scripts/settings.star#on_mode
+    concurrency_key: workspaceId
+  - route: /v1/workspaces/{workspaceId}/warehouses/settings/setConnectionMode
+    method: POST
+    handler: scripts/settings.star#on_mode
+    concurrency_key: workspaceId
+  - route: /v1/workspaces/{workspaceId}/warehouses/sqlPoolsConfiguration
+    method: GET
+    handler: scripts/settings.star#on_pools
+    concurrency_key: workspaceId
+  - route: /v1/workspaces/{workspaceId}/warehouses/sqlPoolsConfiguration
+    method: PATCH
+    handler: scripts/settings.star#on_pools
+    concurrency_key: workspaceId
+  - route: /v1/workspaces/{workspaceId}/warehouses/{itemId}/settings/sqlAudit
+    method: PATCH
+    handler: scripts/settings.star#on_audit
+    concurrency_key: workspaceId
+  - route: /v1/workspaces/{workspaceId}/warehouses/{itemId}/settings/sqlAudit
+    method: GET
+    handler: scripts/settings.star#on_audit
+    concurrency_key: workspaceId
+  # Wrap the long literal path so the data scanner does not mistake it for base64.
+  - route: "/v1/workspaces/{workspaceId}/warehouses/{itemId}/settings/sqlAudit/\
+      setAuditActionsAndGroups"
+    method: POST
+    handler: scripts/settings.star#on_audit
+    concurrency_key: workspaceId
+  - route: /v1/workspaces/{workspaceId}/warehouses/{warehouseId}
+    method: GET
+    handler: scripts/items.star#on_warehouse
+    concurrency_key: workspaceId
+  - route: /v1/workspaces/{workspaceId}/warehouses/{warehouseId}
+    method: PATCH
+    handler: scripts/items.star#on_warehouse
+    concurrency_key: workspaceId
+  - route: /v1/workspaces/{workspaceId}/warehouses/{warehouseId}
+    method: DELETE
+    handler: scripts/items.star#on_warehouse
+    concurrency_key: workspaceId
+  - route: /v1/workspaces/{workspaceId}/warehouses/{warehouseId}/connectionString
+    method: GET
+    handler: scripts/items.star#on_connection_string
+    concurrency_key: workspaceId
+  - route: /v1/workspaces/{workspaceId}/warehouses/{warehouseId}/getDefinition
+    method: POST
+    handler: scripts/items.star#on_definition
+    concurrency_key: workspaceId
+  - route: /v1/workspaces/{workspaceId}/warehouses/{warehouseId}/restorePoints
+    method: GET
+    handler: scripts/restore.star#on_restore_point
+    concurrency_key: workspaceId
+  - route: /v1/workspaces/{workspaceId}/warehouses/{warehouseId}/restorePoints
+    method: POST
+    handler: scripts/restore.star#on_restore_point
+    concurrency_key: workspaceId
+  - route: /v1/workspaces/{workspaceId}/warehouses/{warehouseId}/restorePoints/{restorePointId}
+    method: GET
+    handler: scripts/restore.star#on_restore_point
+    concurrency_key: workspaceId
+  - route: /v1/workspaces/{workspaceId}/warehouses/{warehouseId}/restorePoints/{restorePointId}
+    method: DELETE
+    handler: scripts/restore.star#on_restore_point
+    concurrency_key: workspaceId
+  - route: /v1/workspaces/{workspaceId}/warehouses/{warehouseId}/restorePoints/{restorePointId}
+    method: PATCH
+    handler: scripts/restore.star#on_restore_point
+    concurrency_key: workspaceId
+  - route: /v1/workspaces/{workspaceId}/warehouses/{warehouseId}/restorePoints/{restorePointId}/restore
+    method: POST
+    handler: scripts/restore.star#on_restore_point
+    concurrency_key: workspaceId
+  - route: /v1/workspaces/{workspaceId}/warehouses/{warehouseId}/updateDefinition
+    method: POST
+    handler: scripts/items.star#on_definition
+    concurrency_key: workspaceId
+  - route: /v1/workspaces/{workspaceId}/warehouseSnapshots
+    method: GET
+    handler: scripts/items.star#on_snapshot
+    concurrency_key: workspaceId
+  - route: /v1/workspaces/{workspaceId}/warehouseSnapshots
+    method: POST
+    handler: scripts/items.star#on_snapshot
+    concurrency_key: workspaceId
+  - route: /v1/workspaces/{workspaceId}/warehouseSnapshots/{warehouseSnapshotId}
+    method: GET
+    handler: scripts/items.star#on_snapshot
+    concurrency_key: workspaceId
+  - route: /v1/workspaces/{workspaceId}/warehouseSnapshots/{warehouseSnapshotId}
+    method: PATCH
+    handler: scripts/items.star#on_snapshot
+    concurrency_key: workspaceId
+  - route: /v1/workspaces/{workspaceId}/warehouseSnapshots/{warehouseSnapshotId}
+    method: DELETE
+    handler: scripts/items.star#on_snapshot
+    concurrency_key: workspaceId

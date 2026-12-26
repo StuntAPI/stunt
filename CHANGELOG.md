@@ -8,6 +8,12 @@ All notable changes to **stunt** are documented here. The format is based on
 
 ### Adapters
 
+- **Microsoft Fabric Warehouse and tenant-specific Entra ID.** Discover a local
+  workspace, manage warehouses and snapshots, and poll operations. Exercise
+  tenant discovery, authorization codes and app tokens for the Fabric REST
+  and SQL audiences. All identifiers and credentials are synthetic. No SQL
+  server is provisioned.
+
 - **fix(conformance): the scoreboard was dead code. `RUN_CONFORMANCE_SCOREBOARD`
   has never once written a file.** `TestMain` sat in `harness.go`, a regular
   `.go` file. `go test` only recognises `TestMain` in a `*_test.go` file: from a
