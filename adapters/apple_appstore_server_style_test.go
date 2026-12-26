@@ -179,3 +179,90 @@ func TestAppleConsumptionReport(t *testing.T) {
 	s.call("PUT", path, s.file("apple.jwt"), report(90000), 400)
 	s.call("PUT", path, s.file("apple.jwt"), report(0), 202)
 }
+
+// ===== Multi-group status and signed history survive pagination and incremental updates =====
+func TestAppleHistoryPages(t *testing.T) {
+	s := start(t)
+	s.seed("apple-history")
+	jwt := s.file("apple.jwt")
+	get := func(path string, want int) object {
+		return s.call("GET", s.base["apple"]+"/inApps/"+path, jwt, "", want)
+	}
+	if len(get("v1/subscriptions/9000?status=2&status=1", 200)["data"].([]any)) != 2 {
+		t.Fatal("lost a subscription group")
+	}
+	path := "v2/history/9000?productType=NON_CONSUMABLE&productType=CONSUMABLE&sort=DESCENDING"
+	first := get(path, 200)
+	if first["hasMore"] != true || len(first["signedTransactions"].([]any)) != 20 {
+		t.Fatal("expected a full page")
+	}
+	cursor := first["revision"].(string)
+	s.stop()
+	s.boot()
+	last := get(path+"&revision="+cursor, 200)
+	rows := last["signedTransactions"].([]any)
+	if len(rows) != 2 || s.verify(rows[1].(string))["transactionId"] != "3000" || last["hasMore"] != false {
+		t.Fatal("bad continuation")
+	}
+	get(path+"&revoked=true&revision="+cursor, 400)
+	s.seed("apple-grace")
+	rev := get("v2/history/1001", 200)["revision"].(string)
+	s.seed("apple-recovery")
+	delta := get("v2/history/1001?revision="+rev, 200)["signedTransactions"].([]any)
+	if len(delta) != 1 || s.verify(delta[0].(string))["transactionId"] != "1002" {
+		t.Fatal("incremental history lost renewal")
+	}
+}
+
+// ===== Failed sandbox delivery is visible in both test status and notification history =====
+func TestAppleTestNotification(t *testing.T) {
+	s := start(t)
+	s.seed("apple-coins")
+	jwt := s.file("apple.jwt")
+	api := s.base["apple"] + "/inApps/v1/notifications/"
+	token := s.call("POST", api+"test", jwt, "", 200)["testNotificationToken"].(string)
+	queue := s.base["apple"] + "/_stunt/delivery"
+	item := s.call("PUT", queue, "", "{}", 200)
+	payload := item["payload"].(object)["signedPayload"].(string)
+	if s.verify(payload)["notificationType"] != "TEST" {
+		t.Fatal("missing signed TEST")
+	}
+	s.call("PUT", queue, "", `{"id":"`+token+`","status":503}`, 204)
+	status := s.call("GET", api+"test/"+token, jwt, "", 200)
+	if status["signedPayload"] != payload || status["sendAttempts"].([]any)[0].(object)["sendAttemptResult"] != "UNSUCCESSFUL_HTTP_RESPONSE_CODE" {
+		t.Fatal("test result did not match delivered payload")
+	}
+	body := fmt.Sprintf(`{"startDate":%d,"endDate":%d,"onlyFailures":true}`, time.Now().Add(-time.Hour).UnixMilli(), time.Now().UnixMilli())
+	if len(s.call("POST", api+"history", jwt, body, 200)["notificationHistory"].([]any)) != 1 {
+		t.Fatal("failed delivery missing from history")
+	}
+}
+
+// ===== Renewal extensions sign both views, deduplicate retries and enforce the annual limit =====
+func TestAppleExtensions(t *testing.T) {
+	s := start(t)
+	s.seed("apple-renewable")
+	jwt := s.file("apple.jwt")
+	api := s.base["apple"] + "/inApps/v1/"
+	current := func() object {
+		return s.verify(s.call("GET", api+"transactions/1002", jwt, "", 200)["signedTransactionInfo"].(string))
+	}
+	before := current()["expiresDate"].(float64)
+	path := api + "subscriptions/extend/"
+	body := `{"requestIdentifier":"00000000-0000-4000-8000-000000000001","extendByDays":7,"extendReasonCode":1}`
+	for i := 0; i < 2; i++ {
+		if s.call("PUT", path+"1001", jwt, body, 200)["effectiveDate"] != before+7*86400000 {
+			t.Fatal("extension was applied twice")
+		}
+	}
+	row := s.call("GET", api+"subscriptions/1001", jwt, "", 200)["data"].([]any)[0].(object)["lastTransactions"].([]any)[0].(object)
+	if s.verify(row["signedRenewalInfo"].(string))["renewalDate"] != current()["expiresDate"] {
+		t.Fatal("renewal and transaction disagree")
+	}
+	mass := `{"requestIdentifier":"00000000-0000-4000-8000-000000000002","extendByDays":2,"extendReasonCode":1,"productId":"premium","storefrontCountryCodes":["USA"]}`
+	id := s.call("POST", path+"mass", jwt, mass, 200)["requestIdentifier"].(string)
+	if s.call("GET", path+"mass/premium/"+id, jwt, "", 200)["succeededCount"] != float64(1) || current()["expiresDate"] != before+9*86400000 {
+		t.Fatal("mass extension did not reconcile")
+	}
+	s.call("PUT", path+"1001", jwt, strings.Replace(body, "000001", "000003", 1), 403)
+}

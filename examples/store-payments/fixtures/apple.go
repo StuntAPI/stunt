@@ -20,7 +20,11 @@ func (f *fixtures) apple() {
 		"exp": f.now.Add(time.Hour).Unix(),
 	})
 	f.write("apple.jwt", []byte(jwt))
-	sign := f.appleSigner()
+	sign, authority := f.appleSigner()
+	var tests []string
+	for i := 0; i < 4; i++ {
+		tests = append(tests, sign(object{"notificationType": "TEST", "notificationUUID": fmt.Sprintf("10000000-0000-4000-8000-%012d", i), "version": "2.0", "signedDate": f.now.UnixMilli(), "data": object{"bundleId": app, "environment": "Sandbox"}}))
+	}
 	purchased := f.now.Add(-time.Minute).UnixMilli()
 	coins := object{
 		"environment": "Sandbox", "bundleId": app, "appAccountToken": f.owner,
@@ -61,7 +65,7 @@ func (f *fixtures) apple() {
 			})
 		}
 		f.save("apple-"+phase.name, object{
-			"clientKey": public, "bundleId": app, "environment": "Sandbox",
+			"tests": tests, "clientKey": public, "bundleId": app, "environment": "Sandbox",
 			"transactions": object{"2002": object{"signedTransactionInfo": info, "refunded": refunded}},
 			"events":       coinEvents, "latest": object{},
 		})
@@ -94,11 +98,12 @@ func (f *fixtures) apple() {
 			stamp = start.UnixMilli()
 		}
 		tx := object{
-			"environment":                 "Sandbox",
-			"bundleId":                    app,
-			"appAccountToken":             f.owner,
-			"productId":                   "premium",
-			"transactionId":               id,
+			"environment":        "Sandbox",
+			"bundleId":           app,
+			"appAccountToken":    f.owner,
+			"productId":          "premium",
+			"transactionId":      id,
+			"webOrderLineItemId": "400" + id, "storefront": "USA",
 			"originalTransactionId":       "1001",
 			"subscriptionGroupIdentifier": "10",
 			"type":                        "Auto-Renewable Subscription",
@@ -155,8 +160,8 @@ func (f *fixtures) apple() {
 		})
 		f.save("apple-"+phase.name+"-push", object{"signedPayload": payload})
 		f.write("apple-"+phase.name+".jws", []byte(info))
-		f.save("apple-"+phase.name, object{
-			"clientKey":    public,
+		snapshot := object{
+			"tests": tests, "clientKey": public,
 			"bundleId":     app,
 			"environment":  "Sandbox",
 			"transactions": history,
@@ -167,6 +172,39 @@ func (f *fixtures) apple() {
 				"signedTransactionInfo": info,
 				"signedRenewalInfo":     renew,
 			},
-		})
+		}
+		f.save("apple-"+phase.name, snapshot)
+		if phase.name == "recovery" {
+			snapshot["authority"] = authority
+			f.save("apple-renewable", snapshot)
+		}
 	}
+
+	// Multiple subscription groups and enough distinct signed sales to page.
+	txs := object{}
+	chains := []object{}
+	for i := 0; i < 24; i++ {
+		id := fmt.Sprint(3000 + i)
+		stamp := f.now.Add(time.Duration(i-24) * time.Hour).UnixMilli()
+		tx := object{"environment": "Sandbox", "bundleId": app, "appAccountToken": f.owner, "appTransactionId": "9000", "transactionId": id, "originalTransactionId": id, "purchaseDate": stamp, "originalPurchaseDate": stamp, "signedDate": stamp, "inAppOwnershipType": "PURCHASED", "type": "Consumable", "quantity": 1, "productId": "coins"}
+		if i >= 22 {
+			group := fmt.Sprint(i)
+			sku := "pass" + group
+			end := stamp + 86400000
+			status, renewStatus := 1, 1
+			if i == 22 {
+				end = stamp + 3600000
+				status, renewStatus = 2, 0
+			}
+			tx["productId"], tx["subscriptionGroupIdentifier"], tx["type"], tx["expiresDate"] = sku, group, "Auto-Renewable Subscription", end
+			renewal := sign(object{"environment": "Sandbox", "originalTransactionId": id, "productId": sku, "autoRenewProductId": sku, "autoRenewStatus": renewStatus, "signedDate": stamp, "renewalDate": end})
+			chains = append(chains, object{"originalTransactionId": id, "status": status, "signedRenewalInfo": renewal})
+		}
+		info := sign(tx)
+		txs[id] = object{"signedTransactionInfo": info}
+		if i >= 22 {
+			chains[len(chains)-1]["signedTransactionInfo"] = info
+		}
+	}
+	f.save("apple-history", object{"tests": tests, "clientKey": public, "bundleId": app, "environment": "Sandbox", "transactions": txs, "chains": chains, "latest": chains[1], "events": []object{}})
 }

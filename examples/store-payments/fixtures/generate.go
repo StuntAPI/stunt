@@ -106,7 +106,7 @@ func signed(key crypto.Signer, header, claims object) string {
 }
 
 // Simulate the certificate profile checked by offline StoreKit verifiers.
-func (f *fixtures) appleSigner() func(object) string {
+func (f *fixtures) appleSigner() (func(object) string, object) {
 	var parent *x509.Certificate
 	var signer *ecdsa.PrivateKey
 	var chain [3]string
@@ -136,7 +136,14 @@ func (f *fixtures) appleSigner() func(object) string {
 		chain[2-i] = base64.StdEncoding.EncodeToString(der)
 		parent, signer = cert, key
 	}
-	return func(body object) string { return signed(signer, object{"alg": "ES256", "x5c": chain}, body) }
+	// Only the opt-in mutable sandbox snapshot needs a leaf key. The root
+	// and intermediate private keys never leave this function.
+	der, err := x509.MarshalPKCS8PrivateKey(signer)
+	if err != nil {
+		panic(err)
+	}
+	header := object{"alg": "ES256", "x5c": chain}
+	return func(body object) string { return signed(signer, header, body) }, object{"header": header, "leaf": string(pem.EncodeToMemory(&pem.Block{Type: "PRIVATE KEY", Bytes: der}))}
 }
 
 // Generate writes the scenarios to an existing private directory.

@@ -8,6 +8,7 @@ endpoints:
   - route: /_stunt/store
     method: PUT
     handler: scripts/store.star#seed
+    concurrency_key: "*"
   - route: /verifyReceipt
     method: POST
     handler: scripts/store.star#legacy
@@ -32,6 +33,28 @@ endpoints:
   - route: /inApps/v2/transactions/consumption/{id}
     method: PUT
     handler: scripts/store.star#consumption
+  - route: /inApps/v1/notifications/test
+    method: POST
+    handler: scripts/store.star#test_notification
+    concurrency_key: "*"
+  - route: /inApps/v1/notifications/test/{token}
+    method: GET
+    handler: scripts/store.star#test_status
+  - route: /_stunt/delivery
+    method: PUT
+    handler: scripts/store.star#delivery
+    concurrency_key: "*"
+  - route: /inApps/v1/subscriptions/extend/{original}
+    method: PUT
+    handler: scripts/store.star#extend
+    concurrency_key: "*"
+  - route: /inApps/v1/subscriptions/extend/mass
+    method: POST
+    handler: scripts/store.star#extend
+    concurrency_key: "*"
+  - route: /inApps/v1/subscriptions/extend/mass/{product}/{request}
+    method: GET
+    handler: scripts/store.star#extension_status
 profiles:
   store-unavailable: "Return a temporary server error before processing an authenticated store operation"
   store-throttled: "Return HTTP 429 with a retry time in Unix milliseconds"
