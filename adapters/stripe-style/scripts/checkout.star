@@ -8,7 +8,7 @@
 #
 # COMPLETION TRIGGER: real Stripe completes a session inside the hosted UI
 # (the customer types their card there). This mock exposes that moment over
-# HTTP: every open session carries url "/c/pay/{id}" (relative; the test
+# HTTP: by default open sessions carry url "/c/pay/{id}" (relative; the test
 # client GETs <engine base> + path) and GET /c/pay/{id} — NO auth, hosted-page
 # semantics — completes it:
 #   payment mode      -> PaymentIntent (succeeded) + captured Charge + balance
@@ -262,7 +262,11 @@ def on_create_checkout_session(req):
     if pm_types == None or type(pm_types) != "list" or len(pm_types) == 0:
         pm_types = ["card"]
 
-    sid = _next_id("cs")
+    # Keep local paths by default. Some clients validate the hosted URL
+    # and test-mode ID before they allow a checkout redirect.
+    hosted = profile_active() == "hosted-checkout"
+    sid = _next_id("cs_test" if hosted else "cs")
+    origin = "https://checkout.stripe.com" if hosted else ""
     doc = {
         "id": sid,
         "object": "checkout.session",
@@ -280,7 +284,7 @@ def on_create_checkout_session(req):
         "payment_method_types": pm_types,
         "success_url": success_url,
         "cancel_url": body.get("cancel_url", None),
-        "url": "/c/pay/" + sid,
+        "url": origin + "/c/pay/" + sid,
         "expires_at": expires_at,
         "created": now,
         "livemode": False,

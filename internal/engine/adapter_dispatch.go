@@ -144,11 +144,17 @@ func (e *Engine) runHandler(
 		Query:   queryMap(r.URL.Query()),
 	}
 
-	// Serialize handler calls that share a concurrency key (a path-param name
+	// Serialize handler calls that share a concurrency key (a path parameter or body field
 	// declared on the endpoint) so a handler's read-modify-write across stores
 	// runs atomically per key. Released on return, across every early return.
 	if ep.ConcurrencyKey != "" {
-		release := st.handlerLocks.acquire(params[ep.ConcurrencyKey])
+		key := params[ep.ConcurrencyKey]
+		if field, ok := strings.CutPrefix(ep.ConcurrencyKey, "body."); ok {
+			if _, pathParam := params[ep.ConcurrencyKey]; !pathParam {
+				key, _ = bodyMap[field].(string)
+			}
+		}
+		release := st.handlerLocks.acquire(key)
 		defer release()
 	}
 

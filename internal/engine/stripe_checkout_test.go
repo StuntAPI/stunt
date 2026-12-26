@@ -35,6 +35,11 @@ import (
 // lands them in the repo adapter.yaml).
 func stripeCkServer(t *testing.T, webhookURL string) string {
 	t.Helper()
+	return stripeCkProfileServer(t, webhookURL, "")
+}
+
+func stripeCkProfileServer(t *testing.T, webhookURL, profile string) string {
+	t.Helper()
 	adapterDir := os.Getenv("STRIPE_CK_ADAPTER_DIR")
 	if adapterDir == "" {
 		var err error
@@ -61,6 +66,11 @@ func stripeCkServer(t *testing.T, webhookURL string) string {
 		t.Fatalf("engine.New: %v", err)
 	}
 	t.Cleanup(func() { e.Close() })
+	if profile != "" {
+		if err := e.SetServiceProfile("stripe", profile); err != nil {
+			t.Fatal(err)
+		}
+	}
 	addrs, cancel, err := e.ServeForTest(context.Background())
 	if err != nil {
 		t.Fatalf("ServeForTest: %v", err)
@@ -1140,5 +1150,25 @@ func TestStripeCkFilesAndLinks(t *testing.T) {
 	}
 	if _, status := getAuth(t, base+"/v1/file_links/link_nope", devToken); status != 404 {
 		t.Fatalf("unknown link -> %d, want 404", status)
+	}
+}
+
+func TestStripeCkHostedCheckoutProfile(t *testing.T) {
+	base := stripeCkProfileServer(t, "", "hosted-checkout")
+	session := stripeCkCreateSession(t, base, map[string]any{
+		"mode":        "payment",
+		"success_url": "https://example.test/paid",
+		"line_items": []any{map[string]any{
+			"price_data": map[string]any{"currency": "usd", "unit_amount": 500, "product_data": map[string]string{"name": "Book"}},
+			"quantity":   1,
+		}},
+	})
+	id, _ := session["id"].(string)
+	path := "/c/pay/" + id
+	if !strings.HasPrefix(id, "cs_test_") || session["url"] != "https://checkout.stripe.com"+path {
+		t.Fatalf("unexpected hosted session: %v", session)
+	}
+	if status, location, body := stripeCkGetNoRedirect(t, base+path); status != 302 || location != "https://example.test/paid" {
+		t.Fatalf("local completion: %d %q %s", status, location, body)
 	}
 }

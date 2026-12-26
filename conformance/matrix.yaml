@@ -770,6 +770,15 @@ adapters:
       - "No listing creation or order cancellation (offer creation only)"
       - "No account lookup (GET /api/v2/accounts/{address})"
       - "No NFT transfer history endpoint (chain/{chain}/transfers)"
+  paddle-style:
+    deviations:
+      - "Sandbox bearer prefix only. Account, reference data and download links are synthetic"
+      - "POST /_stunt/transactions/{id}/complete substitutes for Paddle.js. GET /adjustments/{id} is a local helper"
+      - "Immediate approval for refunds and simplified totals, proration and report aggregation"
+      - "Scheduled subscription effects run on access with one catch-up renewal per request"
+      - "Signed events have partial payloads. Delivery logs assume synchronous success at the configured sink"
+    missing:
+      - "Hosted payment UI, live tax, currency exchange, settlement, dispute processing and retry workers"
   paypal-style:
     deviations:
       - "Payer approval endpoint /approve is simulator-only; real flow is browser rel=approve"
@@ -1053,6 +1062,7 @@ adapters:
     deviations:
       - "Test clocks are one global time offset shared by all objects, not per-object clocks"
       - "No proration lines on item changes; proration_behavior accepted but treated as none"
+      - "Checkout URLs are relative by default. The hosted-checkout profile returns absolute test-mode URLs"
       - "Checkout hosted page auto-completes 3DS/SCA cards instead of issuing a challenge"
       - "Webhooks go to one sink; registered endpoints gate event types, not per-endpoint URLs"
       - "Lifecycles compressed: refunds settle at +3s, payouts at +60s, disputes in 1 day"
