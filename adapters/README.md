@@ -28,7 +28,7 @@ The unbranded, generic adapter scaffold (`stunt adapter new`) is unaffected by t
 
 | Directory | Simulates | Backing |
 |---|---|---|
-| [`adapters/paddle-style`](paddle-style/) | a Paddle-style Billing API (checkout, full refunds, signed events) | Collection + Starlark |
+| [`adapters/paddle-style`](paddle-style/) | a Paddle-style Billing API (catalog, subscriptions, transactions, signed events and reporting) | Collection + Starlark |
 | `adapters/stripe-style` | a Stripe-style payments API (charges, customers, balance, events) | Collection + Starlark |
 | `adapters/drive-style` | a Google-Drive-style files API (files, folders, about/quota) | Blob + Collection |
 | `adapters/twitter-style` | an X.com / Twitter-style API (auth, tweets, users, timeline) | Identity + Collection (pure-mock) |
@@ -388,7 +388,13 @@ endpoints:
     concurrency_key: session   # calls with the same {session} run one at a time
 ```
 
-The route must contain `{concurrency_key}` (validated at adapter load). Calls with different keys still run in parallel; the lock is released when the handler returns, across every early-return path. This is the recommended fix whenever a handler's correctness depends on more than one store operation being atomic.
+For a path key, the route must contain the named parameter. Use
+`concurrency_key: body.transaction_id` for a top-level string in the parsed
+request body. A matching path parameter takes precedence. Equal values share
+the same lock across routes in the service. Missing and non-string values
+share a fallback lock. Validate the field in your handler. A synchronous
+webhook receiver must avoid calling back into a handler with the same key
+before it responds. Calls with different keys still run in parallel; the lock is released when the handler returns, across every early-return path. This is the recommended fix whenever a handler's correctness depends on more than one store operation being atomic.
 
 ## State persistence
 Adapter state (collections, KV stores, blobs) persists on disk in `.stunt/state/` next to your

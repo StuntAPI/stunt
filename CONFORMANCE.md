@@ -99,7 +99,7 @@ Behavior columns come in two kinds: **verified** (an official SDK was driven aga
 | [oneinch-style](adapters/oneinch-style/) | 1inch Aggregation Protocol API `v6.0` | 5 | VM | — | — | [3](#oneinch-style) | [4](#oneinch-style) |
 | [onfido-style](adapters/onfido-style/) | Onfido API `v3.6` | 7 | VM | — | — | [5](#onfido-style) | [6](#onfido-style) |
 | [opensea-style](adapters/opensea-style/) | OpenSea API `2.0.0` | 7 | VM | — | — | [4](#opensea-style) | [4](#opensea-style) |
-| [paddle-style](adapters/paddle-style/) | Paddle Billing `1` | 5 | VM | — | — | [1](#paddle-style) | [4](#paddle-style) |
+| [paddle-style](adapters/paddle-style/) | Paddle Billing `1` | 128 | VM | — | — | [1](#paddle-style) | [5](#paddle-style) |
 | [paypal-style](adapters/paypal-style/) | PayPal Orders API `v2` | 17 | VM | — | — | [6](#paypal-style) | [8](#paypal-style) |
 | [persona-style](adapters/persona-style/) | Persona Inquiry API `2023-01-05` | 5 | VM | — | — | [5](#persona-style) | [6](#persona-style) |
 | [photos-style](adapters/photos-style/) | Google Photos Library API `v1` | 12 | VM | — | — | [5](#photos-style) | [5](#photos-style) |
@@ -1308,8 +1308,8 @@ Named by their `// =====` section markers.
 
 **paddle-style**
 
-- reject malformed checkout items and unsupported collection modes
-- reject partial refunds and credits before reserving funds
+- reject malformed automatic and manual checkout items
+- reject malformed transaction IDs for refunds and credits
 
 **paypal-style**
 
@@ -6731,38 +6731,285 @@ behavior notes live in each adapter's README.
 
 ### paddle-style
 
-**Covered** — 5 routes
+**Covered** — 128 routes
 
 <details><summary>Routes</summary>
 
 | Method | Route |
 |---|---|
-| POST | `/transactions` |
-| GET | `/transactions/{id}` |
-| POST | `/_stunt/transactions/{id}/complete` |
+| GET | `/` |
+| GET | `/account` |
+| PATCH | `/account` |
+| GET | `/adjustments` |
 | POST | `/adjustments` |
-| GET | `/adjustments/{id}` |
+| GET | `/checkout-domains` |
+| GET | `/client-tokens` |
+| POST | `/client-tokens` |
+| GET | `/countries` |
+| GET | `/currencies` |
+| GET | `/customers` |
+| POST | `/customers` |
+| GET | `/discount-groups` |
+| POST | `/discount-groups` |
+| GET | `/discounts` |
+| POST | `/discounts` |
+| GET | `/event-types` |
+| GET | `/events` |
+| GET | `/ips` |
+| GET | `/metrics/active-subscribers` |
+| GET | `/metrics/chargebacks` |
+| GET | `/metrics/checkout-conversion` |
+| POST | `/metrics/explore` |
+| GET | `/metrics/explore/entities` |
+| GET | `/metrics/monthly-recurring-revenue` |
+| GET | `/metrics/monthly-recurring-revenue-change` |
+| GET | `/metrics/refunds` |
+| GET | `/metrics/revenue` |
+| GET | `/notification-settings` |
+| POST | `/notification-settings` |
+| GET | `/notifications` |
+| GET | `/prices` |
+| POST | `/prices` |
+| POST | `/pricing-preview` |
+| GET | `/products` |
+| POST | `/products` |
+| GET | `/reports` |
+| POST | `/reports` |
+| GET | `/settings/balance-currency` |
+| PATCH | `/settings/balance-currency` |
+| GET | `/settings/checkout-features` |
+| PATCH | `/settings/checkout-features` |
+| GET | `/settings/checkout-payment-methods` |
+| PATCH | `/settings/checkout-payment-methods` |
+| GET | `/settings/checkout-recovery` |
+| PATCH | `/settings/checkout-recovery` |
+| GET | `/settings/checkout-styles-overlay` |
+| PATCH | `/settings/checkout-styles-overlay` |
+| GET | `/settings/checkout-url` |
+| PATCH | `/settings/checkout-url` |
+| GET | `/settings/currency-conversions` |
+| PATCH | `/settings/currency-conversions` |
+| GET | `/settings/statement-descriptor` |
+| PATCH | `/settings/statement-descriptor` |
+| GET | `/settings/tax` |
+| PATCH | `/settings/tax` |
+| GET | `/simulation-types` |
+| GET | `/simulations` |
+| POST | `/simulations` |
+| GET | `/subscriptions` |
+| GET | `/transactions` |
+| POST | `/transactions` |
+| POST | `/transactions/preview` |
+| GET | `/verifications` |
+| POST | `/_stunt/transactions/{transaction_id}/complete` |
+| GET | `/adjustments/{adjustment_id}` |
+| GET | `/adjustments/{adjustment_id}/credit-note` |
+| DELETE | `/checkout-domains/{domain_id}` |
+| GET | `/checkout-domains/{domain_id}` |
+| POST | `/checkout-domains/{domain_id}/verify-payment-method` |
+| GET | `/client-tokens/{client_token_id}` |
+| PATCH | `/client-tokens/{client_token_id}` |
+| GET | `/customers/{customer_id}` |
+| PATCH | `/customers/{customer_id}` |
+| GET | `/customers/{customer_id}/addresses` |
+| POST | `/customers/{customer_id}/addresses` |
+| POST | `/customers/{customer_id}/auth-token` |
+| GET | `/customers/{customer_id}/businesses` |
+| POST | `/customers/{customer_id}/businesses` |
+| GET | `/customers/{customer_id}/credit-balances` |
+| GET | `/customers/{customer_id}/payment-methods` |
+| POST | `/customers/{customer_id}/portal-sessions` |
+| GET | `/discount-groups/{discount_group_id}` |
+| PATCH | `/discount-groups/{discount_group_id}` |
+| GET | `/discounts/{discount_id}` |
+| PATCH | `/discounts/{discount_id}` |
+| DELETE | `/notification-settings/{notification_setting_id}` |
+| GET | `/notification-settings/{notification_setting_id}` |
+| PATCH | `/notification-settings/{notification_setting_id}` |
+| GET | `/notifications/{notification_id}` |
+| GET | `/notifications/{notification_id}/logs` |
+| POST | `/notifications/{notification_id}/replay` |
+| GET | `/prices/{price_id}` |
+| PATCH | `/prices/{price_id}` |
+| GET | `/products/{product_id}` |
+| PATCH | `/products/{product_id}` |
+| GET | `/reports/{report_id}` |
+| GET | `/reports/{report_id}/download-url` |
+| GET | `/simulations/{simulation_id}` |
+| PATCH | `/simulations/{simulation_id}` |
+| GET | `/simulations/{simulation_id}/runs` |
+| POST | `/simulations/{simulation_id}/runs` |
+| GET | `/subscriptions/{subscription_id}` |
+| PATCH | `/subscriptions/{subscription_id}` |
+| POST | `/subscriptions/{subscription_id}/activate` |
+| POST | `/subscriptions/{subscription_id}/cancel` |
+| POST | `/subscriptions/{subscription_id}/charge` |
+| POST | `/subscriptions/{subscription_id}/charge/preview` |
+| GET | `/subscriptions/{subscription_id}/history` |
+| POST | `/subscriptions/{subscription_id}/pause` |
+| PATCH | `/subscriptions/{subscription_id}/preview` |
+| POST | `/subscriptions/{subscription_id}/resume` |
+| GET | `/subscriptions/{subscription_id}/update-payment-method-transaction` |
+| GET | `/transactions/{transaction_id}` |
+| PATCH | `/transactions/{transaction_id}` |
+| GET | `/transactions/{transaction_id}/invoice` |
+| POST | `/transactions/{transaction_id}/revise` |
+| GET | `/verifications/{verification_id}` |
+| GET | `/customers/{customer_id}/addresses/{address_id}` |
+| PATCH | `/customers/{customer_id}/addresses/{address_id}` |
+| GET | `/customers/{customer_id}/businesses/{business_id}` |
+| PATCH | `/customers/{customer_id}/businesses/{business_id}` |
+| DELETE | `/customers/{customer_id}/payment-methods/{payment_method_id}` |
+| GET | `/customers/{customer_id}/payment-methods/{payment_method_id}` |
+| GET | `/simulations/{simulation_id}/runs/{simulation_run_id}` |
+| GET | `/simulations/{simulation_id}/runs/{simulation_run_id}/events` |
+| GET | `/simulations/{simulation_id}/runs/{simulation_run_id}/events/{simulation_event_id}` |
+| POST | `/simulations/{simulation_id}/runs/{simulation_run_id}/events/{simulation_event_id}/replay` |
 
 </details>
 
 **Missing** (1)
 
-- Catalog, subscriptions, customers, partial refunds, credits, disputes and manual collection
+- Hosted payment UI, live tax, currency exchange, settlement, dispute processing and retry workers
 
-**Deviations** (4)
+**Deviations** (5)
 
-- Sandbox key prefix check only. One automatic, tax-inclusive inline item and an explicit HTTPS checkout URL are required
-- Simulator-only POST /_stunt/transactions/{id}/complete substitutes for Paddle.js
-- Sandbox approval runs immediately after adjustment.created, before the create response returns
-- Responses and events expose a subset of fields. No tax calculation or delivery retries
+- Sandbox bearer prefix only. Account, reference data and download links are synthetic
+- POST /_stunt/transactions/{id}/complete substitutes for Paddle.js. GET /adjustments/{id} is a local helper
+- Immediate approval for refunds and simplified totals, proration and report aggregation
+- Scheduled subscription effects run on access with one catch-up renewal per request
+- Signed events have partial payloads. Delivery logs assume synchronous success at the configured sink
 
 <details><summary>Derived behavior tags (static — from scripts/*.star, not SDK-verified)</summary>
 
-- `POST` `/transactions` — body, stateful, webhooks, clock
-- `GET` `/transactions/{id}` — params, stateful
-- `POST` `/_stunt/transactions/{id}/complete` — params, stateful, webhooks, clock
+- `GET` `/` — stateful
+- `GET` `/account` — stateful
+- `PATCH` `/account` — body, stateful
+- `GET` `/adjustments` — query, stateful
 - `POST` `/adjustments` — body, stateful, webhooks, clock
-- `GET` `/adjustments/{id}` — params, stateful
+- `GET` `/checkout-domains` — query, stateful
+- `GET` `/client-tokens` — query, stateful
+- `POST` `/client-tokens` — body, stateful, webhooks, clock
+- `GET` `/countries` — stateful
+- `GET` `/currencies` — stateful
+- `GET` `/customers` — query, stateful
+- `POST` `/customers` — body, stateful, webhooks, clock
+- `GET` `/discount-groups` — query, stateful
+- `POST` `/discount-groups` — body, stateful, webhooks, clock
+- `GET` `/discounts` — query, stateful
+- `POST` `/discounts` — body, stateful, webhooks, clock
+- `GET` `/event-types` — stateful
+- `GET` `/events` — query, stateful, clock
+- `GET` `/ips` — stateful
+- `GET` `/metrics/active-subscribers` — query, stateful, clock
+- `GET` `/metrics/chargebacks` — query, stateful, clock
+- `GET` `/metrics/checkout-conversion` — query, stateful, clock
+- `POST` `/metrics/explore` — body, query, stateful, clock
+- `GET` `/metrics/explore/entities` — query, stateful
+- `GET` `/metrics/monthly-recurring-revenue` — query, stateful, clock
+- `GET` `/metrics/monthly-recurring-revenue-change` — query, stateful, clock
+- `GET` `/metrics/refunds` — query, stateful, clock
+- `GET` `/metrics/revenue` — query, stateful, clock
+- `GET` `/notification-settings` — query, stateful
+- `POST` `/notification-settings` — body, params, stateful
+- `GET` `/notifications` — query, stateful, clock
+- `GET` `/prices` — query, stateful
+- `POST` `/prices` — body, stateful, webhooks, clock
+- `POST` `/pricing-preview` — body, stateful, clock
+- `GET` `/products` — query, stateful
+- `POST` `/products` — body, stateful, webhooks, clock
+- `GET` `/reports` — query, stateful
+- `POST` `/reports` — body, stateful, clock
+- `GET` `/settings/balance-currency` — body, stateful
+- `PATCH` `/settings/balance-currency` — body, stateful
+- `GET` `/settings/checkout-features` — body, stateful
+- `PATCH` `/settings/checkout-features` — body, stateful
+- `GET` `/settings/checkout-payment-methods` — body, stateful
+- `PATCH` `/settings/checkout-payment-methods` — body, stateful
+- `GET` `/settings/checkout-recovery` — body, stateful
+- `PATCH` `/settings/checkout-recovery` — body, stateful
+- `GET` `/settings/checkout-styles-overlay` — body, stateful
+- `PATCH` `/settings/checkout-styles-overlay` — body, stateful
+- `GET` `/settings/checkout-url` — body, stateful
+- `PATCH` `/settings/checkout-url` — body, stateful
+- `GET` `/settings/currency-conversions` — body, stateful
+- `PATCH` `/settings/currency-conversions` — body, stateful
+- `GET` `/settings/statement-descriptor` — body, stateful
+- `PATCH` `/settings/statement-descriptor` — body, stateful
+- `GET` `/settings/tax` — body, stateful
+- `PATCH` `/settings/tax` — body, stateful
+- `GET` `/simulation-types` — stateful
+- `GET` `/simulations` — query, stateful
+- `POST` `/simulations` — body, params, stateful, clock
+- `GET` `/subscriptions` — query, stateful, webhooks, clock
+- `GET` `/transactions` — query, stateful
+- `POST` `/transactions` — body, query, stateful, webhooks, clock
+- `POST` `/transactions/preview` — body, stateful, clock
+- `GET` `/verifications` — query, stateful
+- `POST` `/_stunt/transactions/{transaction_id}/complete` — body, params, stateful, webhooks, clock
+- `GET` `/adjustments/{adjustment_id}` — params, stateful
+- `GET` `/adjustments/{adjustment_id}/credit-note` — query, params, stateful, clock
+- `DELETE` `/checkout-domains/{domain_id}` — body, params, stateful, clock
+- `GET` `/checkout-domains/{domain_id}` — body, params, stateful, clock
+- `POST` `/checkout-domains/{domain_id}/verify-payment-method` — body, params, stateful, clock
+- `GET` `/client-tokens/{client_token_id}` — params, stateful
+- `PATCH` `/client-tokens/{client_token_id}` — body, params, stateful, webhooks, clock
+- `GET` `/customers/{customer_id}` — params, stateful
+- `PATCH` `/customers/{customer_id}` — body, params, stateful, webhooks, clock
+- `GET` `/customers/{customer_id}/addresses` — query, params, stateful
+- `POST` `/customers/{customer_id}/addresses` — body, params, stateful, webhooks, clock
+- `POST` `/customers/{customer_id}/auth-token` — params, stateful, clock
+- `GET` `/customers/{customer_id}/businesses` — query, params, stateful
+- `POST` `/customers/{customer_id}/businesses` — body, params, stateful, webhooks, clock
+- `GET` `/customers/{customer_id}/credit-balances` — query, params, stateful
+- `GET` `/customers/{customer_id}/payment-methods` — query, params, stateful
+- `POST` `/customers/{customer_id}/portal-sessions` — body, params, stateful, clock
+- `GET` `/discount-groups/{discount_group_id}` — params, stateful
+- `PATCH` `/discount-groups/{discount_group_id}` — body, params, stateful, webhooks, clock
+- `GET` `/discounts/{discount_id}` — params, stateful
+- `PATCH` `/discounts/{discount_id}` — body, params, stateful, webhooks, clock
+- `DELETE` `/notification-settings/{notification_setting_id}` — params, stateful
+- `GET` `/notification-settings/{notification_setting_id}` — params, stateful
+- `PATCH` `/notification-settings/{notification_setting_id}` — body, params, stateful
+- `GET` `/notifications/{notification_id}` — params, stateful, clock
+- `GET` `/notifications/{notification_id}/logs` — query, params, stateful, clock
+- `POST` `/notifications/{notification_id}/replay` — params, stateful, webhooks, clock
+- `GET` `/prices/{price_id}` — params, stateful
+- `PATCH` `/prices/{price_id}` — body, params, stateful, webhooks, clock
+- `GET` `/products/{product_id}` — params, stateful
+- `PATCH` `/products/{product_id}` — body, params, stateful, webhooks, clock
+- `GET` `/reports/{report_id}` — params, stateful
+- `GET` `/reports/{report_id}/download-url` — params, stateful
+- `GET` `/simulations/{simulation_id}` — params, stateful
+- `PATCH` `/simulations/{simulation_id}` — body, params, stateful, clock
+- `GET` `/simulations/{simulation_id}/runs` — query, params, stateful, webhooks, clock
+- `POST` `/simulations/{simulation_id}/runs` — params, stateful, webhooks, clock
+- `GET` `/subscriptions/{subscription_id}` — body, query, params, stateful, webhooks, clock
+- `PATCH` `/subscriptions/{subscription_id}` — body, params, stateful, webhooks, clock
+- `POST` `/subscriptions/{subscription_id}/activate` — body, params, stateful, webhooks, clock
+- `POST` `/subscriptions/{subscription_id}/cancel` — body, params, stateful, webhooks, clock
+- `POST` `/subscriptions/{subscription_id}/charge` — body, params, stateful, webhooks, clock
+- `POST` `/subscriptions/{subscription_id}/charge/preview` — body, params, stateful, webhooks, clock
+- `GET` `/subscriptions/{subscription_id}/history` — body, query, params, stateful, webhooks, clock
+- `POST` `/subscriptions/{subscription_id}/pause` — body, params, stateful, webhooks, clock
+- `PATCH` `/subscriptions/{subscription_id}/preview` — body, params, stateful, webhooks, clock
+- `POST` `/subscriptions/{subscription_id}/resume` — body, params, stateful, webhooks, clock
+- `GET` `/subscriptions/{subscription_id}/update-payment-method-transaction` — body, params, stateful, webhooks, clock
+- `GET` `/transactions/{transaction_id}` — query, params, stateful
+- `PATCH` `/transactions/{transaction_id}` — body, query, params, stateful, webhooks, clock
+- `GET` `/transactions/{transaction_id}/invoice` — query, params, stateful, clock
+- `POST` `/transactions/{transaction_id}/revise` — body, params, stateful, webhooks, clock
+- `GET` `/verifications/{verification_id}` — params, stateful
+- `GET` `/customers/{customer_id}/addresses/{address_id}` — params, stateful
+- `PATCH` `/customers/{customer_id}/addresses/{address_id}` — body, params, stateful, webhooks, clock
+- `GET` `/customers/{customer_id}/businesses/{business_id}` — params, stateful
+- `PATCH` `/customers/{customer_id}/businesses/{business_id}` — body, params, stateful, webhooks, clock
+- `DELETE` `/customers/{customer_id}/payment-methods/{payment_method_id}` — params, stateful, webhooks, clock
+- `GET` `/customers/{customer_id}/payment-methods/{payment_method_id}` — params, stateful
+- `GET` `/simulations/{simulation_id}/runs/{simulation_run_id}` — query, params, stateful, webhooks, clock
+- `GET` `/simulations/{simulation_id}/runs/{simulation_run_id}/events` — query, params, stateful, webhooks, clock
+- `GET` `/simulations/{simulation_id}/runs/{simulation_run_id}/events/{simulation_event_id}` — query, params, stateful, webhooks, clock
+- `POST` `/simulations/{simulation_id}/runs/{simulation_run_id}/events/{simulation_event_id}/replay` — query, params, stateful, webhooks, clock
 
 </details>
 

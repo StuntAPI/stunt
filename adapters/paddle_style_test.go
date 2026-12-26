@@ -41,12 +41,12 @@ func TestPaddleStyleValidation(t *testing.T) {
 			t.Fatalf("%s(%v) = %+v, want 400 with error and request ID", handler, body, resp)
 		}
 	}
-	// ===== reject malformed checkout items and unsupported collection modes =====
+	// ===== reject malformed automatic and manual checkout items =====
 	for _, items := range []any{nil, "item", []any{}, []any{nil}, []any{map[string]any{"quantity": 1, "price": false}}} {
 		invalid("transactions", "on_create_transaction", map[string]any{"items": items})
 	}
 	invalid("transactions", "on_create_transaction", map[string]any{"collection_mode": "manual", "items": []any{map[string]any{}}})
-	// ===== reject partial refunds and credits before reserving funds =====
+	// ===== reject malformed transaction IDs for refunds and credits =====
 	for _, body := range []map[string]any{
 		{"type": "partial", "action": "refund"},
 		{"type": "full", "action": "credit"},

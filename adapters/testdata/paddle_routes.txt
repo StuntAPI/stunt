@@ -1,0 +1,184 @@
+# Paddle route and webhook names from PaddleHQ/paddle-openapi c8207382fa0fa660620a02a23a6a2806ae8894fb.
+# Structural method/path and event-name facts only; no specification text or examples.
+EVENT address.created
+EVENT address.imported
+EVENT address.updated
+EVENT adjustment.created
+EVENT adjustment.updated
+EVENT api_key.created
+EVENT api_key.expired
+EVENT api_key.expiring
+EVENT api_key.revoked
+EVENT api_key.updated
+EVENT api_key_exposure.created
+EVENT business.created
+EVENT business.imported
+EVENT business.updated
+EVENT client_token.created
+EVENT client_token.revoked
+EVENT client_token.updated
+EVENT customer.created
+EVENT customer.imported
+EVENT customer.updated
+EVENT discount.created
+EVENT discount.imported
+EVENT discount.updated
+EVENT discount_group.created
+EVENT discount_group.updated
+EVENT payment_method.deleted
+EVENT payment_method.saved
+EVENT payout.created
+EVENT payout.paid
+EVENT price.created
+EVENT price.imported
+EVENT price.updated
+EVENT product.created
+EVENT product.imported
+EVENT product.updated
+EVENT report.created
+EVENT report.updated
+EVENT subscription.activated
+EVENT subscription.canceled
+EVENT subscription.created
+EVENT subscription.imported
+EVENT subscription.past_due
+EVENT subscription.paused
+EVENT subscription.resumed
+EVENT subscription.trialing
+EVENT subscription.updated
+EVENT transaction.billed
+EVENT transaction.canceled
+EVENT transaction.completed
+EVENT transaction.created
+EVENT transaction.paid
+EVENT transaction.past_due
+EVENT transaction.payment_failed
+EVENT transaction.ready
+EVENT transaction.revised
+EVENT transaction.updated
+ROUTE DELETE /checkout-domains/{domain_id}
+ROUTE DELETE /customers/{customer_id}/payment-methods/{payment_method_id}
+ROUTE DELETE /notification-settings/{notification_setting_id}
+ROUTE GET /
+ROUTE GET /account
+ROUTE GET /adjustments
+ROUTE GET /adjustments/{adjustment_id}/credit-note
+ROUTE GET /checkout-domains
+ROUTE GET /checkout-domains/{domain_id}
+ROUTE GET /client-tokens
+ROUTE GET /client-tokens/{client_token_id}
+ROUTE GET /countries
+ROUTE GET /currencies
+ROUTE GET /customers
+ROUTE GET /customers/{customer_id}
+ROUTE GET /customers/{customer_id}/addresses
+ROUTE GET /customers/{customer_id}/addresses/{address_id}
+ROUTE GET /customers/{customer_id}/businesses
+ROUTE GET /customers/{customer_id}/businesses/{business_id}
+ROUTE GET /customers/{customer_id}/credit-balances
+ROUTE GET /customers/{customer_id}/payment-methods
+ROUTE GET /customers/{customer_id}/payment-methods/{payment_method_id}
+ROUTE GET /discount-groups
+ROUTE GET /discount-groups/{discount_group_id}
+ROUTE GET /discounts
+ROUTE GET /discounts/{discount_id}
+ROUTE GET /event-types
+ROUTE GET /events
+ROUTE GET /ips
+ROUTE GET /metrics/active-subscribers
+ROUTE GET /metrics/chargebacks
+ROUTE GET /metrics/checkout-conversion
+ROUTE GET /metrics/explore/entities
+ROUTE GET /metrics/monthly-recurring-revenue
+ROUTE GET /metrics/monthly-recurring-revenue-change
+ROUTE GET /metrics/refunds
+ROUTE GET /metrics/revenue
+ROUTE GET /notification-settings
+ROUTE GET /notification-settings/{notification_setting_id}
+ROUTE GET /notifications
+ROUTE GET /notifications/{notification_id}
+ROUTE GET /notifications/{notification_id}/logs
+ROUTE GET /prices
+ROUTE GET /prices/{price_id}
+ROUTE GET /products
+ROUTE GET /products/{product_id}
+ROUTE GET /reports
+ROUTE GET /reports/{report_id}
+ROUTE GET /reports/{report_id}/download-url
+ROUTE GET /settings/balance-currency
+ROUTE GET /settings/checkout-features
+ROUTE GET /settings/checkout-payment-methods
+ROUTE GET /settings/checkout-recovery
+ROUTE GET /settings/checkout-styles-overlay
+ROUTE GET /settings/checkout-url
+ROUTE GET /settings/currency-conversions
+ROUTE GET /settings/statement-descriptor
+ROUTE GET /settings/tax
+ROUTE GET /simulation-types
+ROUTE GET /simulations
+ROUTE GET /simulations/{simulation_id}
+ROUTE GET /simulations/{simulation_id}/runs
+ROUTE GET /simulations/{simulation_id}/runs/{simulation_run_id}
+ROUTE GET /simulations/{simulation_id}/runs/{simulation_run_id}/events
+ROUTE GET /simulations/{simulation_id}/runs/{simulation_run_id}/events/{simulation_event_id}
+ROUTE GET /subscriptions
+ROUTE GET /subscriptions/{subscription_id}
+ROUTE GET /subscriptions/{subscription_id}/history
+ROUTE GET /subscriptions/{subscription_id}/update-payment-method-transaction
+ROUTE GET /transactions
+ROUTE GET /transactions/{transaction_id}
+ROUTE GET /transactions/{transaction_id}/invoice
+ROUTE GET /verifications
+ROUTE GET /verifications/{verification_id}
+ROUTE PATCH /account
+ROUTE PATCH /client-tokens/{client_token_id}
+ROUTE PATCH /customers/{customer_id}
+ROUTE PATCH /customers/{customer_id}/addresses/{address_id}
+ROUTE PATCH /customers/{customer_id}/businesses/{business_id}
+ROUTE PATCH /discount-groups/{discount_group_id}
+ROUTE PATCH /discounts/{discount_id}
+ROUTE PATCH /notification-settings/{notification_setting_id}
+ROUTE PATCH /prices/{price_id}
+ROUTE PATCH /products/{product_id}
+ROUTE PATCH /settings/balance-currency
+ROUTE PATCH /settings/checkout-features
+ROUTE PATCH /settings/checkout-payment-methods
+ROUTE PATCH /settings/checkout-recovery
+ROUTE PATCH /settings/checkout-styles-overlay
+ROUTE PATCH /settings/checkout-url
+ROUTE PATCH /settings/currency-conversions
+ROUTE PATCH /settings/statement-descriptor
+ROUTE PATCH /settings/tax
+ROUTE PATCH /simulations/{simulation_id}
+ROUTE PATCH /subscriptions/{subscription_id}
+ROUTE PATCH /subscriptions/{subscription_id}/preview
+ROUTE PATCH /transactions/{transaction_id}
+ROUTE POST /adjustments
+ROUTE POST /checkout-domains/{domain_id}/verify-payment-method
+ROUTE POST /client-tokens
+ROUTE POST /customers
+ROUTE POST /customers/{customer_id}/addresses
+ROUTE POST /customers/{customer_id}/auth-token
+ROUTE POST /customers/{customer_id}/businesses
+ROUTE POST /customers/{customer_id}/portal-sessions
+ROUTE POST /discount-groups
+ROUTE POST /discounts
+ROUTE POST /metrics/explore
+ROUTE POST /notification-settings
+ROUTE POST /notifications/{notification_id}/replay
+ROUTE POST /prices
+ROUTE POST /pricing-preview
+ROUTE POST /products
+ROUTE POST /reports
+ROUTE POST /simulations
+ROUTE POST /simulations/{simulation_id}/runs
+ROUTE POST /simulations/{simulation_id}/runs/{simulation_run_id}/events/{simulation_event_id}/replay
+ROUTE POST /subscriptions/{subscription_id}/activate
+ROUTE POST /subscriptions/{subscription_id}/cancel
+ROUTE POST /subscriptions/{subscription_id}/charge
+ROUTE POST /subscriptions/{subscription_id}/charge/preview
+ROUTE POST /subscriptions/{subscription_id}/pause
+ROUTE POST /subscriptions/{subscription_id}/resume
+ROUTE POST /transactions
+ROUTE POST /transactions/preview
+ROUTE POST /transactions/{transaction_id}/revise

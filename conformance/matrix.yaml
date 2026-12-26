@@ -772,12 +772,13 @@ adapters:
       - "No NFT transfer history endpoint (chain/{chain}/transfers)"
   paddle-style:
     deviations:
-      - "Sandbox key prefix check only. One automatic, tax-inclusive inline item and an explicit HTTPS checkout URL are required"
-      - "Simulator-only POST /_stunt/transactions/{id}/complete substitutes for Paddle.js"
-      - "Sandbox approval runs immediately after adjustment.created, before the create response returns"
-      - "Responses and events expose a subset of fields. No tax calculation or delivery retries"
+      - "Sandbox bearer prefix only. Account, reference data and download links are synthetic"
+      - "POST /_stunt/transactions/{id}/complete substitutes for Paddle.js. GET /adjustments/{id} is a local helper"
+      - "Immediate approval for refunds and simplified totals, proration and report aggregation"
+      - "Scheduled subscription effects run on access with one catch-up renewal per request"
+      - "Signed events have partial payloads. Delivery logs assume synchronous success at the configured sink"
     missing:
-      - "Catalog, subscriptions, customers, partial refunds, credits, disputes and manual collection"
+      - "Hosted payment UI, live tax, currency exchange, settlement, dispute processing and retry workers"
   paypal-style:
     deviations:
       - "Payer approval endpoint /approve is simulator-only; real flow is browser rel=approve"

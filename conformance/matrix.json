@@ -190367,39 +190367,44 @@
     {
       "id": "paddle-style",
       "display_name": "Paddle-style Billing simulator (unofficial)",
-      "adapter_version": "0.1.0",
+      "adapter_version": "0.2.0",
       "real_hosts": [],
       "api_name": "Paddle Billing",
       "api_version": "1",
-      "routes": 5,
+      "routes": 128,
       "verification": "VM",
       "sdks": [],
       "behaviors": [],
       "vm_behaviors": [
-        "reject malformed checkout items and unsupported collection modes",
-        "reject partial refunds and credits before reserving funds"
+        "reject malformed automatic and manual checkout items",
+        "reject malformed transaction IDs for refunds and credits"
       ],
       "missing": [
-        "Catalog, subscriptions, customers, partial refunds, credits, disputes and manual collection"
+        "Hosted payment UI, live tax, currency exchange, settlement, dispute processing and retry workers"
       ],
       "deviations": [
-        "Sandbox key prefix check only. One automatic, tax-inclusive inline item and an explicit HTTPS checkout URL are required",
-        "Simulator-only POST /_stunt/transactions/{id}/complete substitutes for Paddle.js",
-        "Sandbox approval runs immediately after adjustment.created, before the create response returns",
-        "Responses and events expose a subset of fields. No tax calculation or delivery retries"
+        "Sandbox bearer prefix only. Account, reference data and download links are synthetic",
+        "POST /_stunt/transactions/{id}/complete substitutes for Paddle.js. GET /adjustments/{id} is a local helper",
+        "Immediate approval for refunds and simplified totals, proration and report aggregation",
+        "Scheduled subscription effects run on access with one catch-up renewal per request",
+        "Signed events have partial payloads. Delivery logs assume synchronous success at the configured sink"
       ],
       "covered": [
         {
-          "method": "POST",
-          "route": "/transactions"
+          "method": "GET",
+          "route": "/"
         },
         {
           "method": "GET",
-          "route": "/transactions/{id}"
+          "route": "/account"
         },
         {
-          "method": "POST",
-          "route": "/_stunt/transactions/{id}/complete"
+          "method": "PATCH",
+          "route": "/account"
+        },
+        {
+          "method": "GET",
+          "route": "/adjustments"
         },
         {
           "method": "POST",
@@ -190407,36 +190412,526 @@
         },
         {
           "method": "GET",
-          "route": "/adjustments/{id}"
+          "route": "/checkout-domains"
+        },
+        {
+          "method": "GET",
+          "route": "/client-tokens"
+        },
+        {
+          "method": "POST",
+          "route": "/client-tokens"
+        },
+        {
+          "method": "GET",
+          "route": "/countries"
+        },
+        {
+          "method": "GET",
+          "route": "/currencies"
+        },
+        {
+          "method": "GET",
+          "route": "/customers"
+        },
+        {
+          "method": "POST",
+          "route": "/customers"
+        },
+        {
+          "method": "GET",
+          "route": "/discount-groups"
+        },
+        {
+          "method": "POST",
+          "route": "/discount-groups"
+        },
+        {
+          "method": "GET",
+          "route": "/discounts"
+        },
+        {
+          "method": "POST",
+          "route": "/discounts"
+        },
+        {
+          "method": "GET",
+          "route": "/event-types"
+        },
+        {
+          "method": "GET",
+          "route": "/events"
+        },
+        {
+          "method": "GET",
+          "route": "/ips"
+        },
+        {
+          "method": "GET",
+          "route": "/metrics/active-subscribers"
+        },
+        {
+          "method": "GET",
+          "route": "/metrics/chargebacks"
+        },
+        {
+          "method": "GET",
+          "route": "/metrics/checkout-conversion"
+        },
+        {
+          "method": "POST",
+          "route": "/metrics/explore"
+        },
+        {
+          "method": "GET",
+          "route": "/metrics/explore/entities"
+        },
+        {
+          "method": "GET",
+          "route": "/metrics/monthly-recurring-revenue"
+        },
+        {
+          "method": "GET",
+          "route": "/metrics/monthly-recurring-revenue-change"
+        },
+        {
+          "method": "GET",
+          "route": "/metrics/refunds"
+        },
+        {
+          "method": "GET",
+          "route": "/metrics/revenue"
+        },
+        {
+          "method": "GET",
+          "route": "/notification-settings"
+        },
+        {
+          "method": "POST",
+          "route": "/notification-settings"
+        },
+        {
+          "method": "GET",
+          "route": "/notifications"
+        },
+        {
+          "method": "GET",
+          "route": "/prices"
+        },
+        {
+          "method": "POST",
+          "route": "/prices"
+        },
+        {
+          "method": "POST",
+          "route": "/pricing-preview"
+        },
+        {
+          "method": "GET",
+          "route": "/products"
+        },
+        {
+          "method": "POST",
+          "route": "/products"
+        },
+        {
+          "method": "GET",
+          "route": "/reports"
+        },
+        {
+          "method": "POST",
+          "route": "/reports"
+        },
+        {
+          "method": "GET",
+          "route": "/settings/balance-currency"
+        },
+        {
+          "method": "PATCH",
+          "route": "/settings/balance-currency"
+        },
+        {
+          "method": "GET",
+          "route": "/settings/checkout-features"
+        },
+        {
+          "method": "PATCH",
+          "route": "/settings/checkout-features"
+        },
+        {
+          "method": "GET",
+          "route": "/settings/checkout-payment-methods"
+        },
+        {
+          "method": "PATCH",
+          "route": "/settings/checkout-payment-methods"
+        },
+        {
+          "method": "GET",
+          "route": "/settings/checkout-recovery"
+        },
+        {
+          "method": "PATCH",
+          "route": "/settings/checkout-recovery"
+        },
+        {
+          "method": "GET",
+          "route": "/settings/checkout-styles-overlay"
+        },
+        {
+          "method": "PATCH",
+          "route": "/settings/checkout-styles-overlay"
+        },
+        {
+          "method": "GET",
+          "route": "/settings/checkout-url"
+        },
+        {
+          "method": "PATCH",
+          "route": "/settings/checkout-url"
+        },
+        {
+          "method": "GET",
+          "route": "/settings/currency-conversions"
+        },
+        {
+          "method": "PATCH",
+          "route": "/settings/currency-conversions"
+        },
+        {
+          "method": "GET",
+          "route": "/settings/statement-descriptor"
+        },
+        {
+          "method": "PATCH",
+          "route": "/settings/statement-descriptor"
+        },
+        {
+          "method": "GET",
+          "route": "/settings/tax"
+        },
+        {
+          "method": "PATCH",
+          "route": "/settings/tax"
+        },
+        {
+          "method": "GET",
+          "route": "/simulation-types"
+        },
+        {
+          "method": "GET",
+          "route": "/simulations"
+        },
+        {
+          "method": "POST",
+          "route": "/simulations"
+        },
+        {
+          "method": "GET",
+          "route": "/subscriptions"
+        },
+        {
+          "method": "GET",
+          "route": "/transactions"
+        },
+        {
+          "method": "POST",
+          "route": "/transactions"
+        },
+        {
+          "method": "POST",
+          "route": "/transactions/preview"
+        },
+        {
+          "method": "GET",
+          "route": "/verifications"
+        },
+        {
+          "method": "POST",
+          "route": "/_stunt/transactions/{transaction_id}/complete"
+        },
+        {
+          "method": "GET",
+          "route": "/adjustments/{adjustment_id}"
+        },
+        {
+          "method": "GET",
+          "route": "/adjustments/{adjustment_id}/credit-note"
+        },
+        {
+          "method": "DELETE",
+          "route": "/checkout-domains/{domain_id}"
+        },
+        {
+          "method": "GET",
+          "route": "/checkout-domains/{domain_id}"
+        },
+        {
+          "method": "POST",
+          "route": "/checkout-domains/{domain_id}/verify-payment-method"
+        },
+        {
+          "method": "GET",
+          "route": "/client-tokens/{client_token_id}"
+        },
+        {
+          "method": "PATCH",
+          "route": "/client-tokens/{client_token_id}"
+        },
+        {
+          "method": "GET",
+          "route": "/customers/{customer_id}"
+        },
+        {
+          "method": "PATCH",
+          "route": "/customers/{customer_id}"
+        },
+        {
+          "method": "GET",
+          "route": "/customers/{customer_id}/addresses"
+        },
+        {
+          "method": "POST",
+          "route": "/customers/{customer_id}/addresses"
+        },
+        {
+          "method": "POST",
+          "route": "/customers/{customer_id}/auth-token"
+        },
+        {
+          "method": "GET",
+          "route": "/customers/{customer_id}/businesses"
+        },
+        {
+          "method": "POST",
+          "route": "/customers/{customer_id}/businesses"
+        },
+        {
+          "method": "GET",
+          "route": "/customers/{customer_id}/credit-balances"
+        },
+        {
+          "method": "GET",
+          "route": "/customers/{customer_id}/payment-methods"
+        },
+        {
+          "method": "POST",
+          "route": "/customers/{customer_id}/portal-sessions"
+        },
+        {
+          "method": "GET",
+          "route": "/discount-groups/{discount_group_id}"
+        },
+        {
+          "method": "PATCH",
+          "route": "/discount-groups/{discount_group_id}"
+        },
+        {
+          "method": "GET",
+          "route": "/discounts/{discount_id}"
+        },
+        {
+          "method": "PATCH",
+          "route": "/discounts/{discount_id}"
+        },
+        {
+          "method": "DELETE",
+          "route": "/notification-settings/{notification_setting_id}"
+        },
+        {
+          "method": "GET",
+          "route": "/notification-settings/{notification_setting_id}"
+        },
+        {
+          "method": "PATCH",
+          "route": "/notification-settings/{notification_setting_id}"
+        },
+        {
+          "method": "GET",
+          "route": "/notifications/{notification_id}"
+        },
+        {
+          "method": "GET",
+          "route": "/notifications/{notification_id}/logs"
+        },
+        {
+          "method": "POST",
+          "route": "/notifications/{notification_id}/replay"
+        },
+        {
+          "method": "GET",
+          "route": "/prices/{price_id}"
+        },
+        {
+          "method": "PATCH",
+          "route": "/prices/{price_id}"
+        },
+        {
+          "method": "GET",
+          "route": "/products/{product_id}"
+        },
+        {
+          "method": "PATCH",
+          "route": "/products/{product_id}"
+        },
+        {
+          "method": "GET",
+          "route": "/reports/{report_id}"
+        },
+        {
+          "method": "GET",
+          "route": "/reports/{report_id}/download-url"
+        },
+        {
+          "method": "GET",
+          "route": "/simulations/{simulation_id}"
+        },
+        {
+          "method": "PATCH",
+          "route": "/simulations/{simulation_id}"
+        },
+        {
+          "method": "GET",
+          "route": "/simulations/{simulation_id}/runs"
+        },
+        {
+          "method": "POST",
+          "route": "/simulations/{simulation_id}/runs"
+        },
+        {
+          "method": "GET",
+          "route": "/subscriptions/{subscription_id}"
+        },
+        {
+          "method": "PATCH",
+          "route": "/subscriptions/{subscription_id}"
+        },
+        {
+          "method": "POST",
+          "route": "/subscriptions/{subscription_id}/activate"
+        },
+        {
+          "method": "POST",
+          "route": "/subscriptions/{subscription_id}/cancel"
+        },
+        {
+          "method": "POST",
+          "route": "/subscriptions/{subscription_id}/charge"
+        },
+        {
+          "method": "POST",
+          "route": "/subscriptions/{subscription_id}/charge/preview"
+        },
+        {
+          "method": "GET",
+          "route": "/subscriptions/{subscription_id}/history"
+        },
+        {
+          "method": "POST",
+          "route": "/subscriptions/{subscription_id}/pause"
+        },
+        {
+          "method": "PATCH",
+          "route": "/subscriptions/{subscription_id}/preview"
+        },
+        {
+          "method": "POST",
+          "route": "/subscriptions/{subscription_id}/resume"
+        },
+        {
+          "method": "GET",
+          "route": "/subscriptions/{subscription_id}/update-payment-method-transaction"
+        },
+        {
+          "method": "GET",
+          "route": "/transactions/{transaction_id}"
+        },
+        {
+          "method": "PATCH",
+          "route": "/transactions/{transaction_id}"
+        },
+        {
+          "method": "GET",
+          "route": "/transactions/{transaction_id}/invoice"
+        },
+        {
+          "method": "POST",
+          "route": "/transactions/{transaction_id}/revise"
+        },
+        {
+          "method": "GET",
+          "route": "/verifications/{verification_id}"
+        },
+        {
+          "method": "GET",
+          "route": "/customers/{customer_id}/addresses/{address_id}"
+        },
+        {
+          "method": "PATCH",
+          "route": "/customers/{customer_id}/addresses/{address_id}"
+        },
+        {
+          "method": "GET",
+          "route": "/customers/{customer_id}/businesses/{business_id}"
+        },
+        {
+          "method": "PATCH",
+          "route": "/customers/{customer_id}/businesses/{business_id}"
+        },
+        {
+          "method": "DELETE",
+          "route": "/customers/{customer_id}/payment-methods/{payment_method_id}"
+        },
+        {
+          "method": "GET",
+          "route": "/customers/{customer_id}/payment-methods/{payment_method_id}"
+        },
+        {
+          "method": "GET",
+          "route": "/simulations/{simulation_id}/runs/{simulation_run_id}"
+        },
+        {
+          "method": "GET",
+          "route": "/simulations/{simulation_id}/runs/{simulation_run_id}/events"
+        },
+        {
+          "method": "GET",
+          "route": "/simulations/{simulation_id}/runs/{simulation_run_id}/events/{simulation_event_id}"
+        },
+        {
+          "method": "POST",
+          "route": "/simulations/{simulation_id}/runs/{simulation_run_id}/events/{simulation_event_id}/replay"
         }
       ],
       "derived_behaviors": [
         {
-          "method": "POST",
-          "route": "/transactions",
-          "tags": [
-            "body",
-            "stateful",
-            "webhooks",
-            "clock"
-          ]
-        },
-        {
           "method": "GET",
-          "route": "/transactions/{id}",
+          "route": "/",
           "tags": [
-            "params",
             "stateful"
           ]
         },
         {
-          "method": "POST",
-          "route": "/_stunt/transactions/{id}/complete",
+          "method": "GET",
+          "route": "/account",
           "tags": [
-            "params",
-            "stateful",
-            "webhooks",
-            "clock"
+            "stateful"
+          ]
+        },
+        {
+          "method": "PATCH",
+          "route": "/account",
+          "tags": [
+            "body",
+            "stateful"
+          ]
+        },
+        {
+          "method": "GET",
+          "route": "/adjustments",
+          "tags": [
+            "query",
+            "stateful"
           ]
         },
         {
@@ -190451,10 +190946,1135 @@
         },
         {
           "method": "GET",
-          "route": "/adjustments/{id}",
+          "route": "/checkout-domains",
+          "tags": [
+            "query",
+            "stateful"
+          ]
+        },
+        {
+          "method": "GET",
+          "route": "/client-tokens",
+          "tags": [
+            "query",
+            "stateful"
+          ]
+        },
+        {
+          "method": "POST",
+          "route": "/client-tokens",
+          "tags": [
+            "body",
+            "stateful",
+            "webhooks",
+            "clock"
+          ]
+        },
+        {
+          "method": "GET",
+          "route": "/countries",
+          "tags": [
+            "stateful"
+          ]
+        },
+        {
+          "method": "GET",
+          "route": "/currencies",
+          "tags": [
+            "stateful"
+          ]
+        },
+        {
+          "method": "GET",
+          "route": "/customers",
+          "tags": [
+            "query",
+            "stateful"
+          ]
+        },
+        {
+          "method": "POST",
+          "route": "/customers",
+          "tags": [
+            "body",
+            "stateful",
+            "webhooks",
+            "clock"
+          ]
+        },
+        {
+          "method": "GET",
+          "route": "/discount-groups",
+          "tags": [
+            "query",
+            "stateful"
+          ]
+        },
+        {
+          "method": "POST",
+          "route": "/discount-groups",
+          "tags": [
+            "body",
+            "stateful",
+            "webhooks",
+            "clock"
+          ]
+        },
+        {
+          "method": "GET",
+          "route": "/discounts",
+          "tags": [
+            "query",
+            "stateful"
+          ]
+        },
+        {
+          "method": "POST",
+          "route": "/discounts",
+          "tags": [
+            "body",
+            "stateful",
+            "webhooks",
+            "clock"
+          ]
+        },
+        {
+          "method": "GET",
+          "route": "/event-types",
+          "tags": [
+            "stateful"
+          ]
+        },
+        {
+          "method": "GET",
+          "route": "/events",
+          "tags": [
+            "query",
+            "stateful",
+            "clock"
+          ]
+        },
+        {
+          "method": "GET",
+          "route": "/ips",
+          "tags": [
+            "stateful"
+          ]
+        },
+        {
+          "method": "GET",
+          "route": "/metrics/active-subscribers",
+          "tags": [
+            "query",
+            "stateful",
+            "clock"
+          ]
+        },
+        {
+          "method": "GET",
+          "route": "/metrics/chargebacks",
+          "tags": [
+            "query",
+            "stateful",
+            "clock"
+          ]
+        },
+        {
+          "method": "GET",
+          "route": "/metrics/checkout-conversion",
+          "tags": [
+            "query",
+            "stateful",
+            "clock"
+          ]
+        },
+        {
+          "method": "POST",
+          "route": "/metrics/explore",
+          "tags": [
+            "body",
+            "query",
+            "stateful",
+            "clock"
+          ]
+        },
+        {
+          "method": "GET",
+          "route": "/metrics/explore/entities",
+          "tags": [
+            "query",
+            "stateful"
+          ]
+        },
+        {
+          "method": "GET",
+          "route": "/metrics/monthly-recurring-revenue",
+          "tags": [
+            "query",
+            "stateful",
+            "clock"
+          ]
+        },
+        {
+          "method": "GET",
+          "route": "/metrics/monthly-recurring-revenue-change",
+          "tags": [
+            "query",
+            "stateful",
+            "clock"
+          ]
+        },
+        {
+          "method": "GET",
+          "route": "/metrics/refunds",
+          "tags": [
+            "query",
+            "stateful",
+            "clock"
+          ]
+        },
+        {
+          "method": "GET",
+          "route": "/metrics/revenue",
+          "tags": [
+            "query",
+            "stateful",
+            "clock"
+          ]
+        },
+        {
+          "method": "GET",
+          "route": "/notification-settings",
+          "tags": [
+            "query",
+            "stateful"
+          ]
+        },
+        {
+          "method": "POST",
+          "route": "/notification-settings",
+          "tags": [
+            "body",
+            "params",
+            "stateful"
+          ]
+        },
+        {
+          "method": "GET",
+          "route": "/notifications",
+          "tags": [
+            "query",
+            "stateful",
+            "clock"
+          ]
+        },
+        {
+          "method": "GET",
+          "route": "/prices",
+          "tags": [
+            "query",
+            "stateful"
+          ]
+        },
+        {
+          "method": "POST",
+          "route": "/prices",
+          "tags": [
+            "body",
+            "stateful",
+            "webhooks",
+            "clock"
+          ]
+        },
+        {
+          "method": "POST",
+          "route": "/pricing-preview",
+          "tags": [
+            "body",
+            "stateful",
+            "clock"
+          ]
+        },
+        {
+          "method": "GET",
+          "route": "/products",
+          "tags": [
+            "query",
+            "stateful"
+          ]
+        },
+        {
+          "method": "POST",
+          "route": "/products",
+          "tags": [
+            "body",
+            "stateful",
+            "webhooks",
+            "clock"
+          ]
+        },
+        {
+          "method": "GET",
+          "route": "/reports",
+          "tags": [
+            "query",
+            "stateful"
+          ]
+        },
+        {
+          "method": "POST",
+          "route": "/reports",
+          "tags": [
+            "body",
+            "stateful",
+            "clock"
+          ]
+        },
+        {
+          "method": "GET",
+          "route": "/settings/balance-currency",
+          "tags": [
+            "body",
+            "stateful"
+          ]
+        },
+        {
+          "method": "PATCH",
+          "route": "/settings/balance-currency",
+          "tags": [
+            "body",
+            "stateful"
+          ]
+        },
+        {
+          "method": "GET",
+          "route": "/settings/checkout-features",
+          "tags": [
+            "body",
+            "stateful"
+          ]
+        },
+        {
+          "method": "PATCH",
+          "route": "/settings/checkout-features",
+          "tags": [
+            "body",
+            "stateful"
+          ]
+        },
+        {
+          "method": "GET",
+          "route": "/settings/checkout-payment-methods",
+          "tags": [
+            "body",
+            "stateful"
+          ]
+        },
+        {
+          "method": "PATCH",
+          "route": "/settings/checkout-payment-methods",
+          "tags": [
+            "body",
+            "stateful"
+          ]
+        },
+        {
+          "method": "GET",
+          "route": "/settings/checkout-recovery",
+          "tags": [
+            "body",
+            "stateful"
+          ]
+        },
+        {
+          "method": "PATCH",
+          "route": "/settings/checkout-recovery",
+          "tags": [
+            "body",
+            "stateful"
+          ]
+        },
+        {
+          "method": "GET",
+          "route": "/settings/checkout-styles-overlay",
+          "tags": [
+            "body",
+            "stateful"
+          ]
+        },
+        {
+          "method": "PATCH",
+          "route": "/settings/checkout-styles-overlay",
+          "tags": [
+            "body",
+            "stateful"
+          ]
+        },
+        {
+          "method": "GET",
+          "route": "/settings/checkout-url",
+          "tags": [
+            "body",
+            "stateful"
+          ]
+        },
+        {
+          "method": "PATCH",
+          "route": "/settings/checkout-url",
+          "tags": [
+            "body",
+            "stateful"
+          ]
+        },
+        {
+          "method": "GET",
+          "route": "/settings/currency-conversions",
+          "tags": [
+            "body",
+            "stateful"
+          ]
+        },
+        {
+          "method": "PATCH",
+          "route": "/settings/currency-conversions",
+          "tags": [
+            "body",
+            "stateful"
+          ]
+        },
+        {
+          "method": "GET",
+          "route": "/settings/statement-descriptor",
+          "tags": [
+            "body",
+            "stateful"
+          ]
+        },
+        {
+          "method": "PATCH",
+          "route": "/settings/statement-descriptor",
+          "tags": [
+            "body",
+            "stateful"
+          ]
+        },
+        {
+          "method": "GET",
+          "route": "/settings/tax",
+          "tags": [
+            "body",
+            "stateful"
+          ]
+        },
+        {
+          "method": "PATCH",
+          "route": "/settings/tax",
+          "tags": [
+            "body",
+            "stateful"
+          ]
+        },
+        {
+          "method": "GET",
+          "route": "/simulation-types",
+          "tags": [
+            "stateful"
+          ]
+        },
+        {
+          "method": "GET",
+          "route": "/simulations",
+          "tags": [
+            "query",
+            "stateful"
+          ]
+        },
+        {
+          "method": "POST",
+          "route": "/simulations",
+          "tags": [
+            "body",
+            "params",
+            "stateful",
+            "clock"
+          ]
+        },
+        {
+          "method": "GET",
+          "route": "/subscriptions",
+          "tags": [
+            "query",
+            "stateful",
+            "webhooks",
+            "clock"
+          ]
+        },
+        {
+          "method": "GET",
+          "route": "/transactions",
+          "tags": [
+            "query",
+            "stateful"
+          ]
+        },
+        {
+          "method": "POST",
+          "route": "/transactions",
+          "tags": [
+            "body",
+            "query",
+            "stateful",
+            "webhooks",
+            "clock"
+          ]
+        },
+        {
+          "method": "POST",
+          "route": "/transactions/preview",
+          "tags": [
+            "body",
+            "stateful",
+            "clock"
+          ]
+        },
+        {
+          "method": "GET",
+          "route": "/verifications",
+          "tags": [
+            "query",
+            "stateful"
+          ]
+        },
+        {
+          "method": "POST",
+          "route": "/_stunt/transactions/{transaction_id}/complete",
+          "tags": [
+            "body",
+            "params",
+            "stateful",
+            "webhooks",
+            "clock"
+          ]
+        },
+        {
+          "method": "GET",
+          "route": "/adjustments/{adjustment_id}",
           "tags": [
             "params",
             "stateful"
+          ]
+        },
+        {
+          "method": "GET",
+          "route": "/adjustments/{adjustment_id}/credit-note",
+          "tags": [
+            "query",
+            "params",
+            "stateful",
+            "clock"
+          ]
+        },
+        {
+          "method": "DELETE",
+          "route": "/checkout-domains/{domain_id}",
+          "tags": [
+            "body",
+            "params",
+            "stateful",
+            "clock"
+          ]
+        },
+        {
+          "method": "GET",
+          "route": "/checkout-domains/{domain_id}",
+          "tags": [
+            "body",
+            "params",
+            "stateful",
+            "clock"
+          ]
+        },
+        {
+          "method": "POST",
+          "route": "/checkout-domains/{domain_id}/verify-payment-method",
+          "tags": [
+            "body",
+            "params",
+            "stateful",
+            "clock"
+          ]
+        },
+        {
+          "method": "GET",
+          "route": "/client-tokens/{client_token_id}",
+          "tags": [
+            "params",
+            "stateful"
+          ]
+        },
+        {
+          "method": "PATCH",
+          "route": "/client-tokens/{client_token_id}",
+          "tags": [
+            "body",
+            "params",
+            "stateful",
+            "webhooks",
+            "clock"
+          ]
+        },
+        {
+          "method": "GET",
+          "route": "/customers/{customer_id}",
+          "tags": [
+            "params",
+            "stateful"
+          ]
+        },
+        {
+          "method": "PATCH",
+          "route": "/customers/{customer_id}",
+          "tags": [
+            "body",
+            "params",
+            "stateful",
+            "webhooks",
+            "clock"
+          ]
+        },
+        {
+          "method": "GET",
+          "route": "/customers/{customer_id}/addresses",
+          "tags": [
+            "query",
+            "params",
+            "stateful"
+          ]
+        },
+        {
+          "method": "POST",
+          "route": "/customers/{customer_id}/addresses",
+          "tags": [
+            "body",
+            "params",
+            "stateful",
+            "webhooks",
+            "clock"
+          ]
+        },
+        {
+          "method": "POST",
+          "route": "/customers/{customer_id}/auth-token",
+          "tags": [
+            "params",
+            "stateful",
+            "clock"
+          ]
+        },
+        {
+          "method": "GET",
+          "route": "/customers/{customer_id}/businesses",
+          "tags": [
+            "query",
+            "params",
+            "stateful"
+          ]
+        },
+        {
+          "method": "POST",
+          "route": "/customers/{customer_id}/businesses",
+          "tags": [
+            "body",
+            "params",
+            "stateful",
+            "webhooks",
+            "clock"
+          ]
+        },
+        {
+          "method": "GET",
+          "route": "/customers/{customer_id}/credit-balances",
+          "tags": [
+            "query",
+            "params",
+            "stateful"
+          ]
+        },
+        {
+          "method": "GET",
+          "route": "/customers/{customer_id}/payment-methods",
+          "tags": [
+            "query",
+            "params",
+            "stateful"
+          ]
+        },
+        {
+          "method": "POST",
+          "route": "/customers/{customer_id}/portal-sessions",
+          "tags": [
+            "body",
+            "params",
+            "stateful",
+            "clock"
+          ]
+        },
+        {
+          "method": "GET",
+          "route": "/discount-groups/{discount_group_id}",
+          "tags": [
+            "params",
+            "stateful"
+          ]
+        },
+        {
+          "method": "PATCH",
+          "route": "/discount-groups/{discount_group_id}",
+          "tags": [
+            "body",
+            "params",
+            "stateful",
+            "webhooks",
+            "clock"
+          ]
+        },
+        {
+          "method": "GET",
+          "route": "/discounts/{discount_id}",
+          "tags": [
+            "params",
+            "stateful"
+          ]
+        },
+        {
+          "method": "PATCH",
+          "route": "/discounts/{discount_id}",
+          "tags": [
+            "body",
+            "params",
+            "stateful",
+            "webhooks",
+            "clock"
+          ]
+        },
+        {
+          "method": "DELETE",
+          "route": "/notification-settings/{notification_setting_id}",
+          "tags": [
+            "params",
+            "stateful"
+          ]
+        },
+        {
+          "method": "GET",
+          "route": "/notification-settings/{notification_setting_id}",
+          "tags": [
+            "params",
+            "stateful"
+          ]
+        },
+        {
+          "method": "PATCH",
+          "route": "/notification-settings/{notification_setting_id}",
+          "tags": [
+            "body",
+            "params",
+            "stateful"
+          ]
+        },
+        {
+          "method": "GET",
+          "route": "/notifications/{notification_id}",
+          "tags": [
+            "params",
+            "stateful",
+            "clock"
+          ]
+        },
+        {
+          "method": "GET",
+          "route": "/notifications/{notification_id}/logs",
+          "tags": [
+            "query",
+            "params",
+            "stateful",
+            "clock"
+          ]
+        },
+        {
+          "method": "POST",
+          "route": "/notifications/{notification_id}/replay",
+          "tags": [
+            "params",
+            "stateful",
+            "webhooks",
+            "clock"
+          ]
+        },
+        {
+          "method": "GET",
+          "route": "/prices/{price_id}",
+          "tags": [
+            "params",
+            "stateful"
+          ]
+        },
+        {
+          "method": "PATCH",
+          "route": "/prices/{price_id}",
+          "tags": [
+            "body",
+            "params",
+            "stateful",
+            "webhooks",
+            "clock"
+          ]
+        },
+        {
+          "method": "GET",
+          "route": "/products/{product_id}",
+          "tags": [
+            "params",
+            "stateful"
+          ]
+        },
+        {
+          "method": "PATCH",
+          "route": "/products/{product_id}",
+          "tags": [
+            "body",
+            "params",
+            "stateful",
+            "webhooks",
+            "clock"
+          ]
+        },
+        {
+          "method": "GET",
+          "route": "/reports/{report_id}",
+          "tags": [
+            "params",
+            "stateful"
+          ]
+        },
+        {
+          "method": "GET",
+          "route": "/reports/{report_id}/download-url",
+          "tags": [
+            "params",
+            "stateful"
+          ]
+        },
+        {
+          "method": "GET",
+          "route": "/simulations/{simulation_id}",
+          "tags": [
+            "params",
+            "stateful"
+          ]
+        },
+        {
+          "method": "PATCH",
+          "route": "/simulations/{simulation_id}",
+          "tags": [
+            "body",
+            "params",
+            "stateful",
+            "clock"
+          ]
+        },
+        {
+          "method": "GET",
+          "route": "/simulations/{simulation_id}/runs",
+          "tags": [
+            "query",
+            "params",
+            "stateful",
+            "webhooks",
+            "clock"
+          ]
+        },
+        {
+          "method": "POST",
+          "route": "/simulations/{simulation_id}/runs",
+          "tags": [
+            "params",
+            "stateful",
+            "webhooks",
+            "clock"
+          ]
+        },
+        {
+          "method": "GET",
+          "route": "/subscriptions/{subscription_id}",
+          "tags": [
+            "body",
+            "query",
+            "params",
+            "stateful",
+            "webhooks",
+            "clock"
+          ]
+        },
+        {
+          "method": "PATCH",
+          "route": "/subscriptions/{subscription_id}",
+          "tags": [
+            "body",
+            "params",
+            "stateful",
+            "webhooks",
+            "clock"
+          ]
+        },
+        {
+          "method": "POST",
+          "route": "/subscriptions/{subscription_id}/activate",
+          "tags": [
+            "body",
+            "params",
+            "stateful",
+            "webhooks",
+            "clock"
+          ]
+        },
+        {
+          "method": "POST",
+          "route": "/subscriptions/{subscription_id}/cancel",
+          "tags": [
+            "body",
+            "params",
+            "stateful",
+            "webhooks",
+            "clock"
+          ]
+        },
+        {
+          "method": "POST",
+          "route": "/subscriptions/{subscription_id}/charge",
+          "tags": [
+            "body",
+            "params",
+            "stateful",
+            "webhooks",
+            "clock"
+          ]
+        },
+        {
+          "method": "POST",
+          "route": "/subscriptions/{subscription_id}/charge/preview",
+          "tags": [
+            "body",
+            "params",
+            "stateful",
+            "webhooks",
+            "clock"
+          ]
+        },
+        {
+          "method": "GET",
+          "route": "/subscriptions/{subscription_id}/history",
+          "tags": [
+            "body",
+            "query",
+            "params",
+            "stateful",
+            "webhooks",
+            "clock"
+          ]
+        },
+        {
+          "method": "POST",
+          "route": "/subscriptions/{subscription_id}/pause",
+          "tags": [
+            "body",
+            "params",
+            "stateful",
+            "webhooks",
+            "clock"
+          ]
+        },
+        {
+          "method": "PATCH",
+          "route": "/subscriptions/{subscription_id}/preview",
+          "tags": [
+            "body",
+            "params",
+            "stateful",
+            "webhooks",
+            "clock"
+          ]
+        },
+        {
+          "method": "POST",
+          "route": "/subscriptions/{subscription_id}/resume",
+          "tags": [
+            "body",
+            "params",
+            "stateful",
+            "webhooks",
+            "clock"
+          ]
+        },
+        {
+          "method": "GET",
+          "route": "/subscriptions/{subscription_id}/update-payment-method-transaction",
+          "tags": [
+            "body",
+            "params",
+            "stateful",
+            "webhooks",
+            "clock"
+          ]
+        },
+        {
+          "method": "GET",
+          "route": "/transactions/{transaction_id}",
+          "tags": [
+            "query",
+            "params",
+            "stateful"
+          ]
+        },
+        {
+          "method": "PATCH",
+          "route": "/transactions/{transaction_id}",
+          "tags": [
+            "body",
+            "query",
+            "params",
+            "stateful",
+            "webhooks",
+            "clock"
+          ]
+        },
+        {
+          "method": "GET",
+          "route": "/transactions/{transaction_id}/invoice",
+          "tags": [
+            "query",
+            "params",
+            "stateful",
+            "clock"
+          ]
+        },
+        {
+          "method": "POST",
+          "route": "/transactions/{transaction_id}/revise",
+          "tags": [
+            "body",
+            "params",
+            "stateful",
+            "webhooks",
+            "clock"
+          ]
+        },
+        {
+          "method": "GET",
+          "route": "/verifications/{verification_id}",
+          "tags": [
+            "params",
+            "stateful"
+          ]
+        },
+        {
+          "method": "GET",
+          "route": "/customers/{customer_id}/addresses/{address_id}",
+          "tags": [
+            "params",
+            "stateful"
+          ]
+        },
+        {
+          "method": "PATCH",
+          "route": "/customers/{customer_id}/addresses/{address_id}",
+          "tags": [
+            "body",
+            "params",
+            "stateful",
+            "webhooks",
+            "clock"
+          ]
+        },
+        {
+          "method": "GET",
+          "route": "/customers/{customer_id}/businesses/{business_id}",
+          "tags": [
+            "params",
+            "stateful"
+          ]
+        },
+        {
+          "method": "PATCH",
+          "route": "/customers/{customer_id}/businesses/{business_id}",
+          "tags": [
+            "body",
+            "params",
+            "stateful",
+            "webhooks",
+            "clock"
+          ]
+        },
+        {
+          "method": "DELETE",
+          "route": "/customers/{customer_id}/payment-methods/{payment_method_id}",
+          "tags": [
+            "params",
+            "stateful",
+            "webhooks",
+            "clock"
+          ]
+        },
+        {
+          "method": "GET",
+          "route": "/customers/{customer_id}/payment-methods/{payment_method_id}",
+          "tags": [
+            "params",
+            "stateful"
+          ]
+        },
+        {
+          "method": "GET",
+          "route": "/simulations/{simulation_id}/runs/{simulation_run_id}",
+          "tags": [
+            "query",
+            "params",
+            "stateful",
+            "webhooks",
+            "clock"
+          ]
+        },
+        {
+          "method": "GET",
+          "route": "/simulations/{simulation_id}/runs/{simulation_run_id}/events",
+          "tags": [
+            "query",
+            "params",
+            "stateful",
+            "webhooks",
+            "clock"
+          ]
+        },
+        {
+          "method": "GET",
+          "route": "/simulations/{simulation_id}/runs/{simulation_run_id}/events/{simulation_event_id}",
+          "tags": [
+            "query",
+            "params",
+            "stateful",
+            "webhooks",
+            "clock"
+          ]
+        },
+        {
+          "method": "POST",
+          "route": "/simulations/{simulation_id}/runs/{simulation_run_id}/events/{simulation_event_id}/replay",
+          "tags": [
+            "query",
+            "params",
+            "stateful",
+            "webhooks",
+            "clock"
           ]
         }
       ]

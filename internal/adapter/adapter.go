@@ -110,7 +110,8 @@ type Endpoint struct {
 	// ConcurrencyKey, when set to a path-param name (e.g. "session"), serializes
 	// concurrent calls to this endpoint that share that param's value — the
 	// handler runs under a per-key lock so a read-modify-write across stores is
-	// atomic per key. The route must contain {ConcurrencyKey}.
+	// atomic per key. Use body.field for a top-level string in the parsed body.
+	// Missing or malformed values share a fallback lock while handlers validate them.
 	//
 	// Caveat: events_emit delivers synchronously, so a handler that emits a
 	// webhook whose target loops back into this engine on the same key would
@@ -238,14 +239,16 @@ func (a *Adapter) validate() error {
 // CLI/dashboard action; keep the names shell- and URL-safe).
 var profileNameRe = regexp.MustCompile(`^[a-z0-9][a-z0-9-]*$`)
 
+var bodyConcurrencyKey = regexp.MustCompile(`^body[.][a-zA-Z_][a-zA-Z0-9_]*$`)
+
 // resolveHandlerPaths converts any endpoint handler script path from relative
 // (to the adapter dir) to absolute, preserving the "#function" fragment. It
 // rejects paths that escape the adapter directory via traversal (e.g.
 // ../../etc/passwd), applying the same containment check as ReadFile.
 func (a *Adapter) resolveHandlerPaths() error {
 	for _, ep := range a.Endpoints {
-		if ep.ConcurrencyKey != "" && !strings.Contains(ep.Route, "{"+ep.ConcurrencyKey+"}") {
-			return fmt.Errorf("adapter: endpoint %q: concurrency_key %q is not a path param in route %q", ep.Handler, ep.ConcurrencyKey, ep.Route)
+		if ep.ConcurrencyKey != "" && !bodyConcurrencyKey.MatchString(ep.ConcurrencyKey) && !strings.Contains(ep.Route, "{"+ep.ConcurrencyKey+"}") {
+			return fmt.Errorf("adapter: endpoint %q: concurrency_key %q must be body.field or a path param in route %q", ep.Handler, ep.ConcurrencyKey, ep.Route)
 		}
 	}
 

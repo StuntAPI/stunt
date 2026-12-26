@@ -854,3 +854,12 @@ profiles:
 		})
 	}
 }
+
+func TestEndpointConcurrencyKey(t *testing.T) {
+	for key, valid := range map[string]bool{"": true, "id": true, "body.transaction_id": true, "body.": false, "body.a.b": false, "body.0": false, "missing": false} {
+		a := Adapter{Endpoints: []Endpoint{{Route: "/objects/{id}", ConcurrencyKey: key}}}
+		if err := a.resolveHandlerPaths(); (err == nil) != valid {
+			t.Errorf("concurrency_key %q: valid=%t, err=%v", key, valid, err)
+		}
+	}
+}

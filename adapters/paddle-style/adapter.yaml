@@ -1,32 +1,509 @@
 id: paddle-style
 name: "Paddle-style Billing simulator (unofficial)"
-version: "0.1.0"
+version: "0.2.0"
 api:
   name: "Paddle Billing"
   version: "1"
 
 endpoints:
+  - route: /
+    method: GET
+    handler: scripts/settings.star#on_get_api_root
+  - route: /account
+    method: GET
+    handler: scripts/settings.star#on_get_account
+  - route: /account
+    method: PATCH
+    handler: scripts/settings.star#on_patch_account
+  - route: /adjustments
+    method: GET
+    handler: scripts/adjustments.star#on_list_adjustments
+  - route: /adjustments
+    method: POST
+    concurrency_key: body.transaction_id
+    handler: scripts/adjustments.star#on_create_adjustment
+  - route: /checkout-domains
+    method: GET
+    handler: scripts/settings.star#on_list_checkout_domains
+  - route: /client-tokens
+    method: GET
+    handler: scripts/settings.star#on_list_client_tokens
+  - route: /client-tokens
+    method: POST
+    handler: scripts/settings.star#on_create_client_token
+  - route: /countries
+    method: GET
+    handler: scripts/settings.star#on_list_countries
+  - route: /currencies
+    method: GET
+    handler: scripts/settings.star#on_list_currencies
+  - route: /customers
+    method: GET
+    handler: scripts/customers.star#on_list_customers
+  - route: /customers
+    method: POST
+    handler: scripts/customers.star#on_create_customer
+  - route: /discount-groups
+    method: GET
+    handler: scripts/catalog.star#on_list_discount_groups
+  - route: /discount-groups
+    method: POST
+    handler: scripts/catalog.star#on_create_discount_group
+  - route: /discounts
+    method: GET
+    handler: scripts/catalog.star#on_list_discounts
+  - route: /discounts
+    method: POST
+    handler: scripts/catalog.star#on_create_discount
+  - route: /event-types
+    method: GET
+    handler: scripts/events.star#on_list_event_types
+  - route: /events
+    method: GET
+    handler: scripts/events.star#on_list_events
+  - route: /ips
+    method: GET
+    handler: scripts/settings.star#on_get_ip_addresses
+  - route: /metrics/active-subscribers
+    method: GET
+    handler: scripts/metrics.star#on_active_subscribers
+  - route: /metrics/chargebacks
+    method: GET
+    handler: scripts/metrics.star#on_chargebacks
+  - route: /metrics/checkout-conversion
+    method: GET
+    handler: scripts/metrics.star#on_checkout_conversion
+  - route: /metrics/explore
+    method: POST
+    handler: scripts/metrics.star#on_explore
+  - route: /metrics/explore/entities
+    method: GET
+    handler: scripts/metrics.star#on_explore_entities
+  - route: /metrics/monthly-recurring-revenue
+    method: GET
+    handler: scripts/metrics.star#on_monthly_recurring_revenue
+  - route: /metrics/monthly-recurring-revenue-change
+    method: GET
+    handler: scripts/metrics.star#on_monthly_recurring_revenue_change
+  - route: /metrics/refunds
+    method: GET
+    handler: scripts/metrics.star#on_refunds
+  - route: /metrics/revenue
+    method: GET
+    handler: scripts/metrics.star#on_revenue
+  - route: /notification-settings
+    method: GET
+    handler: scripts/events.star#on_list_notification_settings
+  - route: /notification-settings
+    method: POST
+    handler: scripts/events.star#on_create_notification_setting
+  - route: /notifications
+    method: GET
+    handler: scripts/events.star#on_list_notifications
+  - route: /prices
+    method: GET
+    handler: scripts/catalog.star#on_list_prices
+  - route: /prices
+    method: POST
+    handler: scripts/catalog.star#on_create_price
+  - route: /pricing-preview
+    method: POST
+    handler: scripts/catalog.star#on_pricing_preview
+  - route: /products
+    method: GET
+    handler: scripts/catalog.star#on_list_products
+  - route: /products
+    method: POST
+    handler: scripts/catalog.star#on_create_product
+  - route: /reports
+    method: GET
+    handler: scripts/metrics.star#on_reports
+  - route: /reports
+    method: POST
+    handler: scripts/metrics.star#on_create_report
+  - route: /settings/balance-currency
+    method: GET
+    handler: scripts/settings.star#on_get_balance_currency
+  - route: /settings/balance-currency
+    method: PATCH
+    handler: scripts/settings.star#on_update_balance_currency
+  - route: /settings/checkout-features
+    method: GET
+    handler: scripts/settings.star#on_get_checkout_features
+  - route: /settings/checkout-features
+    method: PATCH
+    handler: scripts/settings.star#on_update_checkout_features
+  - route: /settings/checkout-payment-methods
+    method: GET
+    handler: scripts/settings.star#on_get_checkout_payment_method_settings
+  - route: /settings/checkout-payment-methods
+    method: PATCH
+    handler: scripts/settings.star#on_update_checkout_payment_method_settings
+  - route: /settings/checkout-recovery
+    method: GET
+    handler: scripts/settings.star#on_get_checkout_recovery
+  - route: /settings/checkout-recovery
+    method: PATCH
+    handler: scripts/settings.star#on_update_checkout_recovery
+  - route: /settings/checkout-styles-overlay
+    method: GET
+    handler: scripts/settings.star#on_get_checkout_styles_overlay
+  - route: /settings/checkout-styles-overlay
+    method: PATCH
+    handler: scripts/settings.star#on_update_checkout_styles_overlay
+  - route: /settings/checkout-url
+    method: GET
+    handler: scripts/settings.star#on_get_checkout_url
+  - route: /settings/checkout-url
+    method: PATCH
+    handler: scripts/settings.star#on_update_checkout_url
+  - route: /settings/currency-conversions
+    method: GET
+    handler: scripts/settings.star#on_get_currency_conversions
+  - route: /settings/currency-conversions
+    method: PATCH
+    handler: scripts/settings.star#on_update_currency_conversions
+  - route: /settings/statement-descriptor
+    method: GET
+    handler: scripts/settings.star#on_get_statement_descriptor_settings
+  - route: /settings/statement-descriptor
+    method: PATCH
+    handler: scripts/settings.star#on_update_statement_descriptor_settings
+  - route: /settings/tax
+    method: GET
+    handler: scripts/settings.star#on_get_tax_settings
+  - route: /settings/tax
+    method: PATCH
+    handler: scripts/settings.star#on_update_tax_settings
+  - route: /simulation-types
+    method: GET
+    handler: scripts/events.star#on_list_simulation_types
+  - route: /simulations
+    method: GET
+    handler: scripts/events.star#on_list_simulations
+  - route: /simulations
+    method: POST
+    handler: scripts/events.star#on_create_simulation
+  - route: /subscriptions
+    method: GET
+    handler: scripts/subscriptions.star#on_list_subscriptions
+  - route: /transactions
+    method: GET
+    handler: scripts/transactions.star#on_list_transactions
   - route: /transactions
     method: POST
     handler: scripts/transactions.star#on_create_transaction
-  - route: /transactions/{id}
-    method: GET
-    handler: scripts/transactions.star#on_get_transaction
-  - route: /_stunt/transactions/{id}/complete
+  - route: /transactions/preview
     method: POST
-    concurrency_key: id
+    handler: scripts/transactions.star#on_preview_transaction
+  - route: /verifications
+    method: GET
+    handler: scripts/settings.star#on_list_verifications
+  - route: /_stunt/transactions/{transaction_id}/complete
+    method: POST
+    concurrency_key: transaction_id
     handler: scripts/transactions.star#on_complete
-  - route: /adjustments
-    method: POST
-    handler: scripts/adjustments.star#on_create_adjustment
-  - route: /adjustments/{id}
+  - route: /adjustments/{adjustment_id}
     method: GET
+    concurrency_key: adjustment_id
     handler: scripts/adjustments.star#on_get_adjustment
+  - route: /adjustments/{adjustment_id}/credit-note
+    method: GET
+    concurrency_key: adjustment_id
+    handler: scripts/adjustments.star#on_get_adjustment_credit_note
+  - route: /checkout-domains/{domain_id}
+    method: DELETE
+    concurrency_key: domain_id
+    handler: scripts/settings.star#on_delete_checkout_domain
+  - route: /checkout-domains/{domain_id}
+    method: GET
+    concurrency_key: domain_id
+    handler: scripts/settings.star#on_get_checkout_domain
+  - route: /checkout-domains/{domain_id}/verify-payment-method
+    method: POST
+    concurrency_key: domain_id
+    handler: scripts/settings.star#on_verify_checkout_domain_payment_method
+  - route: /client-tokens/{client_token_id}
+    method: GET
+    concurrency_key: client_token_id
+    handler: scripts/settings.star#on_get_client_token
+  - route: /client-tokens/{client_token_id}
+    method: PATCH
+    concurrency_key: client_token_id
+    handler: scripts/settings.star#on_update_client_token
+  - route: /customers/{customer_id}
+    method: GET
+    concurrency_key: customer_id
+    handler: scripts/customers.star#on_get_customer
+  - route: /customers/{customer_id}
+    method: PATCH
+    concurrency_key: customer_id
+    handler: scripts/customers.star#on_update_customer
+  - route: /customers/{customer_id}/addresses
+    method: GET
+    concurrency_key: customer_id
+    handler: scripts/customers.star#on_list_addresses
+  - route: /customers/{customer_id}/addresses
+    method: POST
+    concurrency_key: customer_id
+    handler: scripts/customers.star#on_create_address
+  - route: /customers/{customer_id}/auth-token
+    method: POST
+    concurrency_key: customer_id
+    handler: scripts/customers.star#on_generate_customer_auth_token
+  - route: /customers/{customer_id}/businesses
+    method: GET
+    concurrency_key: customer_id
+    handler: scripts/customers.star#on_list_businesses
+  - route: /customers/{customer_id}/businesses
+    method: POST
+    concurrency_key: customer_id
+    handler: scripts/customers.star#on_create_business
+  - route: /customers/{customer_id}/credit-balances
+    method: GET
+    concurrency_key: customer_id
+    handler: scripts/customers.star#on_list_credit_balances
+  - route: /customers/{customer_id}/payment-methods
+    method: GET
+    concurrency_key: customer_id
+    handler: scripts/customers.star#on_list_customer_payment_methods
+  - route: /customers/{customer_id}/portal-sessions
+    method: POST
+    concurrency_key: customer_id
+    handler: scripts/customers.star#on_create_customer_portal_session
+  - route: /discount-groups/{discount_group_id}
+    method: GET
+    concurrency_key: discount_group_id
+    handler: scripts/catalog.star#on_get_discount_group
+  - route: /discount-groups/{discount_group_id}
+    method: PATCH
+    concurrency_key: discount_group_id
+    handler: scripts/catalog.star#on_update_discount_group
+  - route: /discounts/{discount_id}
+    method: GET
+    concurrency_key: discount_id
+    handler: scripts/catalog.star#on_get_discount
+  - route: /discounts/{discount_id}
+    method: PATCH
+    concurrency_key: discount_id
+    handler: scripts/catalog.star#on_update_discount
+  - route: /notification-settings/{notification_setting_id}
+    method: DELETE
+    concurrency_key: notification_setting_id
+    handler: scripts/events.star#on_delete_notification_setting
+  - route: /notification-settings/{notification_setting_id}
+    method: GET
+    concurrency_key: notification_setting_id
+    handler: scripts/events.star#on_get_notification_setting
+  - route: /notification-settings/{notification_setting_id}
+    method: PATCH
+    concurrency_key: notification_setting_id
+    handler: scripts/events.star#on_update_notification_setting
+  - route: /notifications/{notification_id}
+    method: GET
+    concurrency_key: notification_id
+    handler: scripts/events.star#on_get_notification
+  - route: /notifications/{notification_id}/logs
+    method: GET
+    concurrency_key: notification_id
+    handler: scripts/events.star#on_list_notification_logs
+  - route: /notifications/{notification_id}/replay
+    method: POST
+    concurrency_key: notification_id
+    handler: scripts/events.star#on_replay_notification
+  - route: /prices/{price_id}
+    method: GET
+    concurrency_key: price_id
+    handler: scripts/catalog.star#on_get_price
+  - route: /prices/{price_id}
+    method: PATCH
+    concurrency_key: price_id
+    handler: scripts/catalog.star#on_update_price
+  - route: /products/{product_id}
+    method: GET
+    concurrency_key: product_id
+    handler: scripts/catalog.star#on_get_product
+  - route: /products/{product_id}
+    method: PATCH
+    concurrency_key: product_id
+    handler: scripts/catalog.star#on_update_product
+  - route: /reports/{report_id}
+    method: GET
+    concurrency_key: report_id
+    handler: scripts/metrics.star#on_get_report
+  - route: /reports/{report_id}/download-url
+    method: GET
+    concurrency_key: report_id
+    handler: scripts/metrics.star#on_report_download_url
+  - route: /simulations/{simulation_id}
+    method: GET
+    concurrency_key: simulation_id
+    handler: scripts/events.star#on_get_simulation
+  - route: /simulations/{simulation_id}
+    method: PATCH
+    concurrency_key: simulation_id
+    handler: scripts/events.star#on_update_simulation
+  - route: /simulations/{simulation_id}/runs
+    method: GET
+    concurrency_key: simulation_id
+    handler: scripts/events.star#on_list_simulation_runs
+  - route: /simulations/{simulation_id}/runs
+    method: POST
+    concurrency_key: simulation_id
+    handler: scripts/events.star#on_create_simulation_run
+  - route: /subscriptions/{subscription_id}
+    method: GET
+    concurrency_key: subscription_id
+    handler: scripts/subscriptions.star#on_get_subscription
+  - route: /subscriptions/{subscription_id}
+    method: PATCH
+    concurrency_key: subscription_id
+    handler: scripts/subscriptions.star#on_update_subscription
+  - route: /subscriptions/{subscription_id}/activate
+    method: POST
+    concurrency_key: subscription_id
+    handler: scripts/subscriptions.star#on_activate_subscription
+  - route: /subscriptions/{subscription_id}/cancel
+    method: POST
+    concurrency_key: subscription_id
+    handler: scripts/subscriptions.star#on_cancel_subscription
+  - route: /subscriptions/{subscription_id}/charge
+    method: POST
+    concurrency_key: subscription_id
+    handler: scripts/subscriptions.star#on_create_subscription_charge
+  - route: /subscriptions/{subscription_id}/charge/preview
+    method: POST
+    concurrency_key: subscription_id
+    handler: scripts/subscriptions.star#on_preview_subscription_charge
+  - route: /subscriptions/{subscription_id}/history
+    method: GET
+    concurrency_key: subscription_id
+    handler: scripts/subscriptions.star#on_list_subscription_history
+  - route: /subscriptions/{subscription_id}/pause
+    method: POST
+    concurrency_key: subscription_id
+    handler: scripts/subscriptions.star#on_pause_subscription
+  - route: /subscriptions/{subscription_id}/preview
+    method: PATCH
+    concurrency_key: subscription_id
+    handler: scripts/subscriptions.star#on_preview_subscription_update
+  - route: /subscriptions/{subscription_id}/resume
+    method: POST
+    concurrency_key: subscription_id
+    handler: scripts/subscriptions.star#on_resume_subscription
+  - route: /subscriptions/{subscription_id}/update-payment-method-transaction
+    method: GET
+    concurrency_key: subscription_id
+    handler: scripts/subscriptions.star#on_get_subscription_update_payment_method_transaction
+  - route: /transactions/{transaction_id}
+    method: GET
+    concurrency_key: transaction_id
+    handler: scripts/transactions.star#on_get_transaction
+  - route: /transactions/{transaction_id}
+    method: PATCH
+    concurrency_key: transaction_id
+    handler: scripts/transactions.star#on_update_transaction
+  - route: /transactions/{transaction_id}/invoice
+    method: GET
+    concurrency_key: transaction_id
+    handler: scripts/transactions.star#on_get_transaction_invoice
+  - route: /transactions/{transaction_id}/revise
+    method: POST
+    concurrency_key: transaction_id
+    handler: scripts/transactions.star#on_revise_transaction
+  - route: /verifications/{verification_id}
+    method: GET
+    concurrency_key: verification_id
+    handler: scripts/settings.star#on_get_verification
+  - route: /customers/{customer_id}/addresses/{address_id}
+    method: GET
+    concurrency_key: customer_id
+    handler: scripts/customers.star#on_get_address
+  - route: /customers/{customer_id}/addresses/{address_id}
+    method: PATCH
+    concurrency_key: customer_id
+    handler: scripts/customers.star#on_update_address
+  - route: /customers/{customer_id}/businesses/{business_id}
+    method: GET
+    concurrency_key: customer_id
+    handler: scripts/customers.star#on_get_business
+  - route: /customers/{customer_id}/businesses/{business_id}
+    method: PATCH
+    concurrency_key: customer_id
+    handler: scripts/customers.star#on_update_business
+  - route: /customers/{customer_id}/payment-methods/{payment_method_id}
+    method: DELETE
+    concurrency_key: customer_id
+    handler: scripts/customers.star#on_delete_customer_payment_method
+  - route: /customers/{customer_id}/payment-methods/{payment_method_id}
+    method: GET
+    concurrency_key: customer_id
+    handler: scripts/customers.star#on_get_customer_payment_method
+  - route: /simulations/{simulation_id}/runs/{simulation_run_id}
+    method: GET
+    concurrency_key: simulation_id
+    handler: scripts/events.star#on_get_simulation_run
+  - route: /simulations/{simulation_id}/runs/{simulation_run_id}/events
+    method: GET
+    concurrency_key: simulation_id
+    handler: scripts/events.star#on_list_simulations_events
+  - route: /simulations/{simulation_id}/runs/{simulation_run_id}/events/{simulation_event_id}
+    method: GET
+    concurrency_key: simulation_id
+    handler: scripts/events.star#on_get_simulation_event
+  - route: /simulations/{simulation_id}/runs/{simulation_run_id}/events/{simulation_event_id}/replay
+    method: POST
+    concurrency_key: simulation_id
+    handler: scripts/events.star#on_replay_simulation_run_event
 
 resources:
-  - name: transactions
+  - name: addresses
     kind: collection
   - name: adjustments
+    kind: collection
+  - name: businesses
+    kind: collection
+  - name: checkout_domains
+    kind: collection
+  - name: client_tokens
+    kind: collection
+  - name: credit_balances
+    kind: collection
+  - name: customers
+    kind: collection
+  - name: discount_groups
+    kind: collection
+  - name: discounts
+    kind: collection
+  - name: events
+    kind: collection
+  - name: notification_logs
+    kind: collection
+  - name: notification_settings
+    kind: collection
+  - name: notifications
+    kind: collection
+  - name: payment_methods
+    kind: collection
+  - name: prices
+    kind: collection
+  - name: products
+    kind: collection
+  - name: reports
+    kind: collection
+  - name: simulation_events
+    kind: collection
+  - name: simulation_runs
+    kind: collection
+  - name: simulations
+    kind: collection
+  - name: subscription_history
+    kind: collection
+  - name: subscriptions
+    kind: collection
+  - name: transactions
+    kind: collection
+  - name: verifications
     kind: collection
 
 identity:

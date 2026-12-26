@@ -1,72 +1,183 @@
+_TXN_PARTIES = {"customer": "customers", "address": "addresses", "business": "businesses", "discount": "discounts"}
+
+def _transaction(req):
+    err = _auth(req)
+    if err:
+        return None, err
+    doc = store_collection("transactions").get(req["params"]["transaction_id"])
+    if not doc:
+        return None, _error(404, "not_found", "Unknown transaction.")
+    return doc, None
+
+def _transaction_view(req, doc):
+    result = _public_row(doc)
+    includes = (req.get("query") or {}).get("include", "").split(",")
+    for field in includes:
+        if field in _TXN_PARTIES:
+            key = doc.get(field + "_id")
+            value = store_collection(_TXN_PARTIES[field]).get(key) if key else None
+            if field == "discount" and doc.get("_discount"):
+                value = doc["_discount"]
+            if field in doc.get("_revision", {}):
+                value = dict(value or {})
+                value.update(doc["_revision"][field])
+            result[field] = value
+        elif field == "available_payment_methods":
+            result[field] = ["card"] if doc["collection_mode"] == "automatic" else ["wire_transfer"]
+    if "adjustments" in includes or "adjustments_totals" in includes:
+        adjustments = [a for a in store_collection("adjustments").list() if a["transaction_id"] == doc["id"]]
+        if "adjustments" in includes:
+            result["adjustments"] = adjustments
+        if "adjustments_totals" in includes:
+            amounts = {"refund": 0, "credit": 0, "chargeback": 0}
+            total = 0
+            for adjustment in adjustments:
+                if adjustment["status"] == "approved":
+                    amount = int(adjustment["totals"]["total"])
+                    amounts[adjustment["action"]] += amount
+                    total += amount
+            result["adjustments_totals"] = {
+                "currency_code": doc["currency_code"], "subtotal": str(total), "tax": "0", "total": str(total),
+                "fee": "0", "earnings": str(total), "retained_fee": "0",
+                "breakdown": {k: str(v) for k, v in amounts.items()},
+            }
+    return result
+
+def _transaction_matches(doc, query):
+    if query.get("invoice_number") and doc.get("invoice_number") not in query["invoice_number"].split(","):
+        return False
+    return all([_date_matches(query, field, doc.get(field)) for field in ["created_at", "updated_at", "billed_at"]])
+
+def on_list_transactions(req):
+    err = _auth(req)
+    if err:
+        return err
+    query = req.get("query") or {}
+    rows = store_collection("transactions").list()
+    return _list_data(req, [_transaction_view(req, row) for row in rows if _transaction_matches(row, query)])
+
 def on_get_transaction(req):
-    return _retrieve(req, "transactions")
+    doc, err = _transaction(req)
+    return err or _response(200, _transaction_view(req, doc))
+
+def _transaction_input(body, preview = False):
+    # Hydrated subscription items are allowed inside the shared builder.
+    # External clients supply only a price ID or an inline price.
+    items = body.get("items")
+    if "items" in body and type(items) != "list":
+        return _error(400, "bad_request", "Expected a list of transaction items.")
+    for raw in items or []:
+        item = _object(raw)
+        price = _object(item.get("price"))
+        if "product" in item or "id" in price or "id" in _object(price.get("product")) or ("product" in price and "product_id" in price):
+            return _error(400, "bad_request", "Expected a price ID or a new inline price.")
+    if not preview and any([key in body for key in ["origin", "subscription_id", "ignore_trials", "details", "payments", "invoice_id", "invoice_number", "id"]]):
+        return _error(400, "bad_request", "Cannot set generated transaction fields.")
+    return None
+
+def on_preview_transaction(req):
+    err = _auth(req)
+    if err:
+        return err
+    body = _object(req.get("body"))
+    err = _transaction_input(body, True)
+    if err:
+        return err
+    doc, err = _prepare_transaction(body, preview = True)
+    return err or _response(200, doc)
 
 def on_create_transaction(req):
     err = _auth(req)
     if err:
         return err
     body = _object(req.get("body"))
-    items = body.get("items")
-    if type(items) != "list" or len(items) != 1 or body.get("collection_mode", "automatic") != "automatic":
-        return _error(400, "bad_request", "Expected one automatically collected item.")
-    item = _object(items[0])
-    qty = item.get("quantity")
-    if type(qty) not in ["int", "float"] or qty < 1 or qty > 999999 or qty != int(qty):
-        return _error(400, "bad_request", "Expected a positive integer quantity.")
-    price = _object(item.get("price"))
-    product = _object(price.get("product"))
-    if not _text(price.get("description")) or not _text(product.get("name")) or not _text(product.get("tax_category")):
-        return _error(400, "bad_request", "Supply a price description, product name and tax category.")
-    if price.get("billing_cycle") != None or price.get("tax_mode") != "internal":
-        return _error(400, "bad_request", "Only one-time tax-inclusive prices are supported.")
-    unit = _object(price.get("unit_price"))
-    amount = unit.get("amount")
-    if not _text(amount) or len(amount) > 12 or not amount.isdigit() or int(amount) < 1:
-        return _error(400, "bad_request", "Specify a positive amount in minor units.")
-    currency = unit.get("currency_code")
-    if not _text(currency) or len(currency) != 3 or not currency.isalpha() or currency != currency.upper():
-        return _error(400, "bad_request", "Specify an uppercase three-letter currency code.")
-    url = _object(body.get("checkout")).get("url")
-    if not _text(url) or not url.startswith("https://") or not url[8:].split("/")[0] or "?" in url or "#" in url:
-        return _error(400, "bad_request", "Supply an HTTPS checkout URL without a query or fragment.")
-    custom = body.get("custom_data")
-    if custom != None and type(custom) != "dict":
-        return _error(400, "bad_request", "Expected a custom_data object.")
-
-    tid = _id("txn")
-    total = str(int(amount) * int(qty))
-    now = clock.now_rfc3339()
-    doc = {
-        "id": tid,
-        "status": "draft",
-        "collection_mode": "automatic",
-        "currency_code": currency,
-        "custom_data": custom,
-        "items": items,
-        "checkout": {"url": url + "?_ptxn=" + tid},
-        "details": {
-            "totals": {"grand_total": total, "total": total, "currency_code": currency},
-            "line_items": [{"id": _id("txnitm"), "quantity": int(qty), "totals": {"total": total}}],
-        },
-        "created_at": now,
-        "updated_at": now,
-    }
-    store_collection("transactions").insert(doc)
-    _emit("transaction.created", doc)
-    return _response(201, doc)
-
-# Simulator-only substitute for paying in Paddle.js.
-def on_complete(req):
-    err = _auth(req)
+    err = _transaction_input(body)
     if err:
         return err
-    transactions = store_collection("transactions")
-    doc = transactions.get(req["params"]["id"])
-    if doc == None:
-        return _error(404, "not_found", "Unknown transaction.")
-    if doc["status"] == "draft":
-        doc["status"] = "completed"
-        doc["updated_at"] = clock.now_rfc3339()
-        transactions.update(doc["id"], doc)
-        _emit("transaction.completed", doc)
-    return _response(200, doc)
+    doc, err = _prepare_transaction(body)
+    if err:
+        return err
+    _save_transaction(doc, doc["status"])
+    return _response(201, _transaction_view(req, doc))
+
+def on_update_transaction(req):
+    doc, err = _transaction(req)
+    if err:
+        return err
+    body = _object(req.get("body"))
+    if not body:
+        return _error(400, "bad_request", "Expected a transaction update.")
+    err = _transaction_input(body)
+    if err:
+        return err
+    status = doc["status"]
+    if body.get("status") == "canceled":
+        if len(body) != 1 or status not in ["draft", "ready", "billed", "past_due"] or doc["origin"].startswith("subscription_") or (status == "past_due" and doc["collection_mode"] == "automatic"):
+            return _error(400, "bad_request", "This transaction cannot be canceled with this request.")
+        doc["checkout"] = None
+        doc["status"] = "canceled"
+    else:
+        if status not in ["draft", "ready"]:
+            return _error(400, "bad_request", "Only draft and ready transactions can be edited.")
+        doc, err = _prepare_transaction(body, previous = doc)
+        if err:
+            return err
+    _save_transaction(doc, doc["status"])
+    return _response(200, _transaction_view(req, doc))
+
+def on_revise_transaction(req):
+    doc, err = _transaction(req)
+    if err:
+        return err
+    if doc["status"] not in ["completed", "billed"] or doc.get("revised_at"):
+        return _error(400, "bad_request", "Only an unrevised billed or completed transaction can be revised.")
+    body = _object(req.get("body"))
+    fields = {
+        "customer": ["name"],
+        "business": ["name", "tax_identifier"],
+        "address": ["first_line", "second_line", "city", "region"],
+    }
+    if not body:
+        return _error(400, "bad_request", "Expected revised customer, address or business details.")
+    for party, values in body.items():
+        if party not in fields or not _object(values):
+            return _error(400, "bad_request", "Invalid invoice revision.")
+        for key, value in values.items():
+            if key not in fields[party] or (not _text(value) and not (key == "second_line" and value == None)):
+                return _error(400, "bad_request", "Invalid revision field.")
+    # Keep corrections local to this document. The original entities and
+    # their other invoices must retain their own billing information.
+    doc["_revision"] = body
+    doc["revised_at"] = clock.now_rfc3339()
+    doc["updated_at"] = doc["revised_at"]
+    store_collection("transactions").update(doc["id"], doc)
+    _emit("transaction.revised", _public_row(doc))
+    return _response(200, _public_row(doc))
+
+def on_get_transaction_invoice(req):
+    doc, err = _transaction(req)
+    if err:
+        return err
+    available = doc["status"] == "completed" or (doc["status"] == "billed" and doc["collection_mode"] == "manual")
+    if not available or doc["details"]["totals"]["grand_total"] == "0":
+        return _error(400, "bad_request", "No invoice is available for this transaction.")
+    return _txn_pdf(req, "invoices", doc["id"])
+
+# Stand in for a checkout payment or an offline invoice payment.
+def on_complete(req):
+    doc, err = _transaction(req)
+    if err:
+        return err
+    if doc["status"] == "completed":
+        return _response(200, _public_row(doc))
+    valid = ["billed", "past_due"] if doc["collection_mode"] == "manual" else ["draft", "ready"]
+    if doc["status"] not in valid:
+        return _error(400, "bad_request", "Transaction cannot be completed.")
+    options = _object(req.get("body"))
+    save = options.get("save_payment_method", False)
+    if type(save) != "bool" or any([key != "save_payment_method" for key in options]):
+        return _error(400, "bad_request", "Only the boolean save_payment_method option is supported.")
+    if save and (not doc.get("customer_id") or not doc.get("address_id") or doc["collection_mode"] != "automatic" or doc["details"]["totals"]["balance"] == "0"):
+        return _error(400, "bad_request", "Saving requires an automatic payment with a customer and address.")
+    _save_transaction(doc, save_method = save)
+    return _response(200, _public_row(doc))
