@@ -1,9 +1,9 @@
 {
   "summary": {
-    "adapters": 99,
-    "checks": 254,
+    "adapters": 101,
+    "checks": 257,
     "tiers": {
-      "sdk_and_vm": 2,
+      "sdk_and_vm": 4,
       "sdk_only": 34,
       "vm_only": 59,
       "boot": 4
@@ -12,7 +12,7 @@
       "go",
       "node"
     ],
-    "sdk_version_semantics": "sdks[].constraint is \"pinned\" (an exact go.mod entry, reproducible from it) or \"floor\" (a declared minimum from an npm caret range, which may resolve higher at install time). The value is never annotated in place."
+    "sdk_version_semantics": "sdks[].constraint is \"pinned\" (an exact dependency, reproducible from it) or \"floor\" (a declared minimum from an npm caret range, which may resolve higher at install time). The value is never annotated in place."
   },
   "adapters": [
     {
@@ -789,6 +789,275 @@
             "params",
             "auth",
             "stateful",
+            "clock"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "apple-appstore-server-style",
+      "display_name": "App Store Server API-style simulator (unofficial)",
+      "adapter_version": "0.1.0",
+      "real_hosts": [],
+      "api_name": "App Store Server API",
+      "api_version": "v1/v2",
+      "routes": 15,
+      "verification": "SDK + VM",
+      "sdks": [
+        {
+          "label": "app-store-server-library",
+          "version": "4.0.0",
+          "constraint": "pinned"
+        }
+      ],
+      "behaviors": [
+        "Verify signed transaction and renewal after extending the paid period"
+      ],
+      "vm_behaviors": [
+        "Bad JWT, unknown transaction and rate limiting remain distinct",
+        "Recover a missed reversal from history and verify outer and nested signed data",
+        "Legacy sandbox fallback and signed consumable refund remain separate",
+        "Consumable reversals preserve the owner and each refund has a distinct delivery",
+        "Multi-group status and signed history survive pagination and incremental updates",
+        "Failed sandbox delivery is visible in both test status and notification history",
+        "Renewal extensions sign both views, deduplicate retries and enforce the annual limit"
+      ],
+      "missing": [
+        "No device checkout, production trust, order lookup or App Store billing scheduler",
+        "No Family Sharing propagation, hosted delivery or customer email"
+      ],
+      "deviations": [
+        "Local fixture control installs one sandbox customer and disposable trust chain",
+        "Signed sandbox snapshots, local cursors and one-customer mass extensions completed inline",
+        "Synthetic legacy receipt and separate sandbox path. Queue delivery requires the local sender"
+      ],
+      "covered": [
+        {
+          "method": "PUT",
+          "route": "/_stunt/store"
+        },
+        {
+          "method": "POST",
+          "route": "/verifyReceipt"
+        },
+        {
+          "method": "POST",
+          "route": "/sandbox/verifyReceipt"
+        },
+        {
+          "method": "GET",
+          "route": "/inApps/v1/transactions/{id}"
+        },
+        {
+          "method": "GET",
+          "route": "/inApps/v2/history/{id}"
+        },
+        {
+          "method": "GET",
+          "route": "/inApps/v1/subscriptions/{id}"
+        },
+        {
+          "method": "GET",
+          "route": "/inApps/v2/refund/lookup/{id}"
+        },
+        {
+          "method": "POST",
+          "route": "/inApps/v1/notifications/history"
+        },
+        {
+          "method": "PUT",
+          "route": "/inApps/v2/transactions/consumption/{id}"
+        },
+        {
+          "method": "POST",
+          "route": "/inApps/v1/notifications/test"
+        },
+        {
+          "method": "GET",
+          "route": "/inApps/v1/notifications/test/{token}"
+        },
+        {
+          "method": "PUT",
+          "route": "/_stunt/delivery"
+        },
+        {
+          "method": "PUT",
+          "route": "/inApps/v1/subscriptions/extend/{original}"
+        },
+        {
+          "method": "POST",
+          "route": "/inApps/v1/subscriptions/extend/mass"
+        },
+        {
+          "method": "GET",
+          "route": "/inApps/v1/subscriptions/extend/mass/{product}/{request}"
+        }
+      ],
+      "derived_behaviors": [
+        {
+          "method": "PUT",
+          "route": "/_stunt/store",
+          "tags": [
+            "body",
+            "auth",
+            "stateful",
+            "errors"
+          ]
+        },
+        {
+          "method": "POST",
+          "route": "/verifyReceipt",
+          "tags": [
+            "body",
+            "stateful"
+          ]
+        },
+        {
+          "method": "POST",
+          "route": "/sandbox/verifyReceipt",
+          "tags": [
+            "body",
+            "stateful"
+          ]
+        },
+        {
+          "method": "GET",
+          "route": "/inApps/v1/transactions/{id}",
+          "tags": [
+            "params",
+            "auth",
+            "stateful",
+            "errors",
+            "clock"
+          ]
+        },
+        {
+          "method": "GET",
+          "route": "/inApps/v2/history/{id}",
+          "tags": [
+            "body",
+            "query",
+            "params",
+            "auth",
+            "stateful",
+            "errors",
+            "clock"
+          ]
+        },
+        {
+          "method": "GET",
+          "route": "/inApps/v1/subscriptions/{id}",
+          "tags": [
+            "params",
+            "auth",
+            "stateful",
+            "errors",
+            "clock"
+          ]
+        },
+        {
+          "method": "GET",
+          "route": "/inApps/v2/refund/lookup/{id}",
+          "tags": [
+            "body",
+            "query",
+            "params",
+            "auth",
+            "stateful",
+            "errors",
+            "clock"
+          ]
+        },
+        {
+          "method": "POST",
+          "route": "/inApps/v1/notifications/history",
+          "tags": [
+            "body",
+            "query",
+            "params",
+            "auth",
+            "stateful",
+            "errors",
+            "clock"
+          ]
+        },
+        {
+          "method": "PUT",
+          "route": "/inApps/v2/transactions/consumption/{id}",
+          "tags": [
+            "body",
+            "params",
+            "auth",
+            "stateful",
+            "errors",
+            "clock"
+          ]
+        },
+        {
+          "method": "POST",
+          "route": "/inApps/v1/notifications/test",
+          "tags": [
+            "params",
+            "auth",
+            "stateful",
+            "errors",
+            "clock"
+          ]
+        },
+        {
+          "method": "GET",
+          "route": "/inApps/v1/notifications/test/{token}",
+          "tags": [
+            "params",
+            "auth",
+            "stateful",
+            "errors",
+            "clock"
+          ]
+        },
+        {
+          "method": "PUT",
+          "route": "/_stunt/delivery",
+          "tags": [
+            "body",
+            "auth",
+            "stateful",
+            "errors",
+            "clock"
+          ]
+        },
+        {
+          "method": "PUT",
+          "route": "/inApps/v1/subscriptions/extend/{original}",
+          "tags": [
+            "body",
+            "params",
+            "auth",
+            "stateful",
+            "errors",
+            "clock"
+          ]
+        },
+        {
+          "method": "POST",
+          "route": "/inApps/v1/subscriptions/extend/mass",
+          "tags": [
+            "body",
+            "params",
+            "auth",
+            "stateful",
+            "errors",
+            "clock"
+          ]
+        },
+        {
+          "method": "GET",
+          "route": "/inApps/v1/subscriptions/extend/mass/{product}/{request}",
+          "tags": [
+            "params",
+            "auth",
+            "stateful",
+            "errors",
             "clock"
           ]
         }
@@ -109375,6 +109644,754 @@
             "stateful",
             "errors",
             "clock"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "google-play-publisher-style",
+      "display_name": "Google Play Android Developer API-style simulator (unofficial)",
+      "adapter_version": "0.1.0",
+      "real_hosts": [],
+      "api_name": "Google Play Android Developer API",
+      "api_version": "v3",
+      "routes": 14,
+      "verification": "SDK + VM",
+      "sdks": [
+        {
+          "label": "google-api-go-client",
+          "version": "v0.299.0",
+          "constraint": "pinned"
+        }
+      ],
+      "behaviors": [
+        "JWT grant and consumption read back through ProductPurchaseV2",
+        "Preview deferral and reconcile prorated revocation via Orders.Batchget"
+      ],
+      "vm_behaviors": [
+        "Pending payments cannot be consumed. A lost consume response survives restart",
+        "Partial and final voids retain distinct quantities across pages",
+        "Cancellation keeps paid line dates. Revocation expires access",
+        "Canceled pending replacement points to the still active token",
+        "Refund with and without revocation affects the void feed differently",
+        "Each product settles independently and partial voids preserve other lines",
+        "Previewing a deferral leaves both items untouched and stale writes fail",
+        "Acknowledgement deadlines refund completed sales and preserve pending ones",
+        "Installment cancellation collects committed payments before expiry",
+        "A pending refund review is scoped to the order and never grants a refund by itself"
+      ],
+      "missing": [
+        "No device checkout, catalog administration, funds movement or financial reporting",
+        "No hosted Pub/Sub, chargeback decisions or provider-specific tester acceleration"
+      ],
+      "deviations": [
+        "Synthetic OAuth principals and package snapshots with distinct product IDs per token",
+        "Fixed USD prices, zero tax, 30-day renewal periods and request-driven billing time",
+        "Local void cursors, representative error reasons and a loopback RTDN sender"
+      ],
+      "covered": [
+        {
+          "method": "PUT",
+          "route": "/_stunt/{package}"
+        },
+        {
+          "method": "POST",
+          "route": "/token"
+        },
+        {
+          "method": "GET",
+          "route": "/androidpublisher/v3/applications/{package}/purchases/productsv2/tokens/{token}"
+        },
+        {
+          "method": "GET",
+          "route": "/androidpublisher/v3/applications/{package}/purchases/subscriptionsv2/tokens/{token}"
+        },
+        {
+          "method": "POST",
+          "route": "/androidpublisher/v3/applications/{package}/purchases/products/{sku}/tokens/{action}"
+        },
+        {
+          "method": "POST",
+          "route": "/androidpublisher/v3/applications/{package}/purchases/subscriptions/{sku}/tokens/{action}"
+        },
+        {
+          "method": "POST",
+          "route": "/androidpublisher/v3/applications/{package}/purchases/subscriptionsv2/tokens/{action}"
+        },
+        {
+          "method": "GET",
+          "route": "/androidpublisher/v3/applications/{package}/purchases/voidedpurchases"
+        },
+        {
+          "method": "GET",
+          "route": "/androidpublisher/v3/applications/{package}/orders/{order}"
+        },
+        {
+          "method": "POST",
+          "route": "/androidpublisher/v3/applications/{package}/orders/{action}"
+        },
+        {
+          "method": "GET",
+          "route": "/androidpublisher/v3/applications/{package}/orders:batchGet"
+        },
+        {
+          "method": "GET",
+          "route": "/androidpublisher/v3/applications/{package}/purchases/products/{sku}/tokens/{token}"
+        },
+        {
+          "method": "PUT",
+          "route": "/_stunt/{package}/advance"
+        },
+        {
+          "method": "PUT",
+          "route": "/_stunt/{package}/delivery"
+        }
+      ],
+      "surface": {
+        "source": "sdk google-api-go-client @ v0.299.0",
+        "provider_routes": 145,
+        "covered_routes": 16,
+        "coverage_pct": 11,
+        "missing_routes": [
+          {
+            "method": "POST",
+            "route": "/androidpublisher/v3/applications/internalappsharing/{packageName}/artifacts/apk"
+          },
+          {
+            "method": "POST",
+            "route": "/androidpublisher/v3/applications/internalappsharing/{packageName}/artifacts/bundle"
+          },
+          {
+            "method": "POST",
+            "route": "/androidpublisher/v3/applications/{applicationsId}/externalTransactions"
+          },
+          {
+            "method": "GET",
+            "route": "/androidpublisher/v3/applications/{applicationsId}/externalTransactions/{externalTransactionsId}"
+          },
+          {
+            "method": "POST",
+            "route": "/androidpublisher/v3/applications/{applicationsId}/externalTransactions/{externalTransactionsId}:refund"
+          },
+          {
+            "method": "GET",
+            "route": "/androidpublisher/v3/applications/{applicationsId}/tracks/{tracksId}/releases"
+          },
+          {
+            "method": "POST",
+            "route": "/androidpublisher/v3/applications/{name}/appSigning:enrollApp"
+          },
+          {
+            "method": "POST",
+            "route": "/androidpublisher/v3/applications/{name}/appSigning:rotateAppSigningKey"
+          },
+          {
+            "method": "GET",
+            "route": "/androidpublisher/v3/applications/{packageName}/appRecoveries"
+          },
+          {
+            "method": "POST",
+            "route": "/androidpublisher/v3/applications/{packageName}/appRecoveries"
+          },
+          {
+            "method": "POST",
+            "route": "/androidpublisher/v3/applications/{packageName}/appRecoveries/{appRecoveryId}:addTargeting"
+          },
+          {
+            "method": "POST",
+            "route": "/androidpublisher/v3/applications/{packageName}/appRecoveries/{appRecoveryId}:cancel"
+          },
+          {
+            "method": "POST",
+            "route": "/androidpublisher/v3/applications/{packageName}/appRecoveries/{appRecoveryId}:deploy"
+          },
+          {
+            "method": "POST",
+            "route": "/androidpublisher/v3/applications/{packageName}/dataSafety"
+          },
+          {
+            "method": "GET",
+            "route": "/androidpublisher/v3/applications/{packageName}/deviceTierConfigs"
+          },
+          {
+            "method": "POST",
+            "route": "/androidpublisher/v3/applications/{packageName}/deviceTierConfigs"
+          },
+          {
+            "method": "GET",
+            "route": "/androidpublisher/v3/applications/{packageName}/deviceTierConfigs/{deviceTierConfigId}"
+          },
+          {
+            "method": "POST",
+            "route": "/androidpublisher/v3/applications/{packageName}/edits"
+          },
+          {
+            "method": "DELETE",
+            "route": "/androidpublisher/v3/applications/{packageName}/edits/{editId}"
+          },
+          {
+            "method": "GET",
+            "route": "/androidpublisher/v3/applications/{packageName}/edits/{editId}"
+          },
+          {
+            "method": "GET",
+            "route": "/androidpublisher/v3/applications/{packageName}/edits/{editId}/apks"
+          },
+          {
+            "method": "POST",
+            "route": "/androidpublisher/v3/applications/{packageName}/edits/{editId}/apks"
+          },
+          {
+            "method": "POST",
+            "route": "/androidpublisher/v3/applications/{packageName}/edits/{editId}/apks/externallyHosted"
+          },
+          {
+            "method": "POST",
+            "route": "/androidpublisher/v3/applications/{packageName}/edits/{editId}/apks/{apkVersionCode}/deobfuscationFiles/{deobfuscationFileType}"
+          },
+          {
+            "method": "GET",
+            "route": "/androidpublisher/v3/applications/{packageName}/edits/{editId}/apks/{apkVersionCode}/expansionFiles/{expansionFileType}"
+          },
+          {
+            "method": "PATCH",
+            "route": "/androidpublisher/v3/applications/{packageName}/edits/{editId}/apks/{apkVersionCode}/expansionFiles/{expansionFileType}"
+          },
+          {
+            "method": "POST",
+            "route": "/androidpublisher/v3/applications/{packageName}/edits/{editId}/apks/{apkVersionCode}/expansionFiles/{expansionFileType}"
+          },
+          {
+            "method": "PUT",
+            "route": "/androidpublisher/v3/applications/{packageName}/edits/{editId}/apks/{apkVersionCode}/expansionFiles/{expansionFileType}"
+          },
+          {
+            "method": "GET",
+            "route": "/androidpublisher/v3/applications/{packageName}/edits/{editId}/bundles"
+          },
+          {
+            "method": "POST",
+            "route": "/androidpublisher/v3/applications/{packageName}/edits/{editId}/bundles"
+          },
+          {
+            "method": "GET",
+            "route": "/androidpublisher/v3/applications/{packageName}/edits/{editId}/countryAvailability/{track}"
+          },
+          {
+            "method": "GET",
+            "route": "/androidpublisher/v3/applications/{packageName}/edits/{editId}/details"
+          },
+          {
+            "method": "PATCH",
+            "route": "/androidpublisher/v3/applications/{packageName}/edits/{editId}/details"
+          },
+          {
+            "method": "PUT",
+            "route": "/androidpublisher/v3/applications/{packageName}/edits/{editId}/details"
+          },
+          {
+            "method": "DELETE",
+            "route": "/androidpublisher/v3/applications/{packageName}/edits/{editId}/listings"
+          },
+          {
+            "method": "GET",
+            "route": "/androidpublisher/v3/applications/{packageName}/edits/{editId}/listings"
+          },
+          {
+            "method": "DELETE",
+            "route": "/androidpublisher/v3/applications/{packageName}/edits/{editId}/listings/{language}"
+          },
+          {
+            "method": "GET",
+            "route": "/androidpublisher/v3/applications/{packageName}/edits/{editId}/listings/{language}"
+          },
+          {
+            "method": "PATCH",
+            "route": "/androidpublisher/v3/applications/{packageName}/edits/{editId}/listings/{language}"
+          },
+          {
+            "method": "PUT",
+            "route": "/androidpublisher/v3/applications/{packageName}/edits/{editId}/listings/{language}"
+          },
+          {
+            "method": "POST",
+            "route": "/androidpublisher/v3/applications/{packageName}/edits/{editId}/listings/{language}/{imageType}"
+          },
+          {
+            "method": "GET",
+            "route": "/androidpublisher/v3/applications/{packageName}/edits/{editId}/testers/{track}"
+          },
+          {
+            "method": "PATCH",
+            "route": "/androidpublisher/v3/applications/{packageName}/edits/{editId}/testers/{track}"
+          },
+          {
+            "method": "PUT",
+            "route": "/androidpublisher/v3/applications/{packageName}/edits/{editId}/testers/{track}"
+          },
+          {
+            "method": "GET",
+            "route": "/androidpublisher/v3/applications/{packageName}/edits/{editId}/tracks"
+          },
+          {
+            "method": "POST",
+            "route": "/androidpublisher/v3/applications/{packageName}/edits/{editId}/tracks"
+          },
+          {
+            "method": "GET",
+            "route": "/androidpublisher/v3/applications/{packageName}/edits/{editId}/tracks/{track}"
+          },
+          {
+            "method": "PATCH",
+            "route": "/androidpublisher/v3/applications/{packageName}/edits/{editId}/tracks/{track}"
+          },
+          {
+            "method": "PUT",
+            "route": "/androidpublisher/v3/applications/{packageName}/edits/{editId}/tracks/{track}"
+          },
+          {
+            "method": "POST",
+            "route": "/androidpublisher/v3/applications/{packageName}/edits/{editId}:commit"
+          },
+          {
+            "method": "POST",
+            "route": "/androidpublisher/v3/applications/{packageName}/edits/{editId}:validate"
+          },
+          {
+            "method": "GET",
+            "route": "/androidpublisher/v3/applications/{packageName}/generatedApks/{versionCode}"
+          },
+          {
+            "method": "GET",
+            "route": "/androidpublisher/v3/applications/{packageName}/generatedApks/{versionCode}/downloads/{downloadId}:download"
+          },
+          {
+            "method": "GET",
+            "route": "/androidpublisher/v3/applications/{packageName}/inappproducts"
+          },
+          {
+            "method": "POST",
+            "route": "/androidpublisher/v3/applications/{packageName}/inappproducts"
+          },
+          {
+            "method": "DELETE",
+            "route": "/androidpublisher/v3/applications/{packageName}/inappproducts/{sku}"
+          },
+          {
+            "method": "GET",
+            "route": "/androidpublisher/v3/applications/{packageName}/inappproducts/{sku}"
+          },
+          {
+            "method": "PATCH",
+            "route": "/androidpublisher/v3/applications/{packageName}/inappproducts/{sku}"
+          },
+          {
+            "method": "PUT",
+            "route": "/androidpublisher/v3/applications/{packageName}/inappproducts/{sku}"
+          },
+          {
+            "method": "POST",
+            "route": "/androidpublisher/v3/applications/{packageName}/inappproducts:batchDelete"
+          },
+          {
+            "method": "GET",
+            "route": "/androidpublisher/v3/applications/{packageName}/inappproducts:batchGet"
+          },
+          {
+            "method": "POST",
+            "route": "/androidpublisher/v3/applications/{packageName}/inappproducts:batchUpdate"
+          },
+          {
+            "method": "GET",
+            "route": "/androidpublisher/v3/applications/{packageName}/oneTimeProducts"
+          },
+          {
+            "method": "DELETE",
+            "route": "/androidpublisher/v3/applications/{packageName}/oneTimeProducts/{productId}"
+          },
+          {
+            "method": "GET",
+            "route": "/androidpublisher/v3/applications/{packageName}/oneTimeProducts/{productId}"
+          },
+          {
+            "method": "GET",
+            "route": "/androidpublisher/v3/applications/{packageName}/oneTimeProducts/{productId}/purchaseOptions/{purchaseOptionId}/offers"
+          },
+          {
+            "method": "POST",
+            "route": "/androidpublisher/v3/applications/{packageName}/oneTimeProducts/{productId}/purchaseOptions/{purchaseOptionId}/offers/{offerId}:activate"
+          },
+          {
+            "method": "POST",
+            "route": "/androidpublisher/v3/applications/{packageName}/oneTimeProducts/{productId}/purchaseOptions/{purchaseOptionId}/offers/{offerId}:cancel"
+          },
+          {
+            "method": "POST",
+            "route": "/androidpublisher/v3/applications/{packageName}/oneTimeProducts/{productId}/purchaseOptions/{purchaseOptionId}/offers/{offerId}:deactivate"
+          },
+          {
+            "method": "POST",
+            "route": "/androidpublisher/v3/applications/{packageName}/oneTimeProducts/{productId}/purchaseOptions/{purchaseOptionId}/offers:batchDelete"
+          },
+          {
+            "method": "POST",
+            "route": "/androidpublisher/v3/applications/{packageName}/oneTimeProducts/{productId}/purchaseOptions/{purchaseOptionId}/offers:batchGet"
+          },
+          {
+            "method": "POST",
+            "route": "/androidpublisher/v3/applications/{packageName}/oneTimeProducts/{productId}/purchaseOptions/{purchaseOptionId}/offers:batchUpdate"
+          },
+          {
+            "method": "POST",
+            "route": "/androidpublisher/v3/applications/{packageName}/oneTimeProducts/{productId}/purchaseOptions/{purchaseOptionId}/offers:batchUpdateStates"
+          },
+          {
+            "method": "POST",
+            "route": "/androidpublisher/v3/applications/{packageName}/oneTimeProducts/{productId}/purchaseOptions:batchDelete"
+          },
+          {
+            "method": "POST",
+            "route": "/androidpublisher/v3/applications/{packageName}/oneTimeProducts/{productId}/purchaseOptions:batchUpdateStates"
+          },
+          {
+            "method": "POST",
+            "route": "/androidpublisher/v3/applications/{packageName}/oneTimeProducts:batchDelete"
+          },
+          {
+            "method": "GET",
+            "route": "/androidpublisher/v3/applications/{packageName}/oneTimeProducts:batchGet"
+          },
+          {
+            "method": "POST",
+            "route": "/androidpublisher/v3/applications/{packageName}/oneTimeProducts:batchUpdate"
+          },
+          {
+            "method": "PATCH",
+            "route": "/androidpublisher/v3/applications/{packageName}/onetimeproducts/{productId}"
+          },
+          {
+            "method": "POST",
+            "route": "/androidpublisher/v3/applications/{packageName}/pricing:convertRegionPrices"
+          },
+          {
+            "method": "GET",
+            "route": "/androidpublisher/v3/applications/{packageName}/reviews"
+          },
+          {
+            "method": "GET",
+            "route": "/androidpublisher/v3/applications/{packageName}/reviews/{reviewId}"
+          },
+          {
+            "method": "POST",
+            "route": "/androidpublisher/v3/applications/{packageName}/reviews/{reviewId}:reply"
+          },
+          {
+            "method": "GET",
+            "route": "/androidpublisher/v3/applications/{packageName}/subscriptions"
+          },
+          {
+            "method": "POST",
+            "route": "/androidpublisher/v3/applications/{packageName}/subscriptions"
+          },
+          {
+            "method": "DELETE",
+            "route": "/androidpublisher/v3/applications/{packageName}/subscriptions/{productId}"
+          },
+          {
+            "method": "GET",
+            "route": "/androidpublisher/v3/applications/{packageName}/subscriptions/{productId}"
+          },
+          {
+            "method": "PATCH",
+            "route": "/androidpublisher/v3/applications/{packageName}/subscriptions/{productId}"
+          },
+          {
+            "method": "DELETE",
+            "route": "/androidpublisher/v3/applications/{packageName}/subscriptions/{productId}/basePlans/{basePlanId}"
+          },
+          {
+            "method": "GET",
+            "route": "/androidpublisher/v3/applications/{packageName}/subscriptions/{productId}/basePlans/{basePlanId}/offers"
+          },
+          {
+            "method": "POST",
+            "route": "/androidpublisher/v3/applications/{packageName}/subscriptions/{productId}/basePlans/{basePlanId}/offers"
+          },
+          {
+            "method": "DELETE",
+            "route": "/androidpublisher/v3/applications/{packageName}/subscriptions/{productId}/basePlans/{basePlanId}/offers/{offerId}"
+          },
+          {
+            "method": "GET",
+            "route": "/androidpublisher/v3/applications/{packageName}/subscriptions/{productId}/basePlans/{basePlanId}/offers/{offerId}"
+          },
+          {
+            "method": "PATCH",
+            "route": "/androidpublisher/v3/applications/{packageName}/subscriptions/{productId}/basePlans/{basePlanId}/offers/{offerId}"
+          },
+          {
+            "method": "POST",
+            "route": "/androidpublisher/v3/applications/{packageName}/subscriptions/{productId}/basePlans/{basePlanId}/offers/{offerId}:activate"
+          },
+          {
+            "method": "POST",
+            "route": "/androidpublisher/v3/applications/{packageName}/subscriptions/{productId}/basePlans/{basePlanId}/offers/{offerId}:deactivate"
+          },
+          {
+            "method": "POST",
+            "route": "/androidpublisher/v3/applications/{packageName}/subscriptions/{productId}/basePlans/{basePlanId}/offers:batchGet"
+          },
+          {
+            "method": "POST",
+            "route": "/androidpublisher/v3/applications/{packageName}/subscriptions/{productId}/basePlans/{basePlanId}/offers:batchUpdate"
+          },
+          {
+            "method": "POST",
+            "route": "/androidpublisher/v3/applications/{packageName}/subscriptions/{productId}/basePlans/{basePlanId}/offers:batchUpdateStates"
+          },
+          {
+            "method": "POST",
+            "route": "/androidpublisher/v3/applications/{packageName}/subscriptions/{productId}/basePlans/{basePlanId}:activate"
+          },
+          {
+            "method": "POST",
+            "route": "/androidpublisher/v3/applications/{packageName}/subscriptions/{productId}/basePlans/{basePlanId}:deactivate"
+          },
+          {
+            "method": "POST",
+            "route": "/androidpublisher/v3/applications/{packageName}/subscriptions/{productId}/basePlans/{basePlanId}:migratePrices"
+          },
+          {
+            "method": "POST",
+            "route": "/androidpublisher/v3/applications/{packageName}/subscriptions/{productId}/basePlans:batchMigratePrices"
+          },
+          {
+            "method": "POST",
+            "route": "/androidpublisher/v3/applications/{packageName}/subscriptions/{productId}/basePlans:batchUpdateStates"
+          },
+          {
+            "method": "POST",
+            "route": "/androidpublisher/v3/applications/{packageName}/subscriptions/{productId}:archive"
+          },
+          {
+            "method": "GET",
+            "route": "/androidpublisher/v3/applications/{packageName}/subscriptions:batchGet"
+          },
+          {
+            "method": "POST",
+            "route": "/androidpublisher/v3/applications/{packageName}/subscriptions:batchUpdate"
+          },
+          {
+            "method": "GET",
+            "route": "/androidpublisher/v3/applications/{packageName}/systemApks/{versionCode}/variants"
+          },
+          {
+            "method": "POST",
+            "route": "/androidpublisher/v3/applications/{packageName}/systemApks/{versionCode}/variants"
+          },
+          {
+            "method": "GET",
+            "route": "/androidpublisher/v3/applications/{packageName}/systemApks/{versionCode}/variants/{variantId}"
+          },
+          {
+            "method": "GET",
+            "route": "/androidpublisher/v3/applications/{packageName}/systemApks/{versionCode}/variants/{variantId}:download"
+          },
+          {
+            "method": "POST",
+            "route": "/androidpublisher/v3/appstore/{appStorePackageName}/apps/{packageName}/apks:upload"
+          },
+          {
+            "method": "POST",
+            "route": "/androidpublisher/v3/appstore/{appStorePackageName}/apps/{packageName}/images:upload"
+          },
+          {
+            "method": "POST",
+            "route": "/androidpublisher/v3/appstore/{appStorePackageName}/apps/{packageName}/policyDeclarationFiles:upload"
+          },
+          {
+            "method": "POST",
+            "route": "/androidpublisher/v3/appstore/{appStorePackageName}/apps/{packageName}:updateAppStoreHostedAppPublishStatus"
+          },
+          {
+            "method": "POST",
+            "route": "/androidpublisher/v3/appstore/{appStorePackageName}/apps:create"
+          },
+          {
+            "method": "POST",
+            "route": "/androidpublisher/v3/appstore/{appStorePackageName}/apps:update"
+          },
+          {
+            "method": "GET",
+            "route": "/androidpublisher/v3/appstorecatalog/{appStorePackageName}/recentAppViews/{playAppPackageName}"
+          },
+          {
+            "method": "GET",
+            "route": "/androidpublisher/v3/appstorecatalog/{appStorePackageName}/recentUpdateEvents"
+          },
+          {
+            "method": "GET",
+            "route": "/androidpublisher/v3/developers/{developersId}/users"
+          },
+          {
+            "method": "POST",
+            "route": "/androidpublisher/v3/developers/{developersId}/users"
+          },
+          {
+            "method": "DELETE",
+            "route": "/androidpublisher/v3/developers/{developersId}/users/{usersId}"
+          },
+          {
+            "method": "PATCH",
+            "route": "/androidpublisher/v3/developers/{developersId}/users/{usersId}"
+          },
+          {
+            "method": "POST",
+            "route": "/androidpublisher/v3/developers/{developersId}/users/{usersId}/grants"
+          },
+          {
+            "method": "DELETE",
+            "route": "/androidpublisher/v3/developers/{developersId}/users/{usersId}/grants/{grantsId}"
+          },
+          {
+            "method": "PATCH",
+            "route": "/androidpublisher/v3/developers/{developersId}/users/{usersId}/grants/{grantsId}"
+          }
+        ],
+        "derived": true
+      },
+      "derived_behaviors": [
+        {
+          "method": "PUT",
+          "route": "/_stunt/{package}",
+          "tags": [
+            "body",
+            "params",
+            "stateful",
+            "clock"
+          ]
+        },
+        {
+          "method": "POST",
+          "route": "/token",
+          "tags": [
+            "body",
+            "stateful",
+            "errors",
+            "clock"
+          ]
+        },
+        {
+          "method": "GET",
+          "route": "/androidpublisher/v3/applications/{package}/purchases/productsv2/tokens/{token}",
+          "tags": [
+            "params",
+            "stateful",
+            "clock"
+          ]
+        },
+        {
+          "method": "GET",
+          "route": "/androidpublisher/v3/applications/{package}/purchases/subscriptionsv2/tokens/{token}",
+          "tags": [
+            "params",
+            "stateful",
+            "clock"
+          ]
+        },
+        {
+          "method": "POST",
+          "route": "/androidpublisher/v3/applications/{package}/purchases/products/{sku}/tokens/{action}",
+          "tags": [
+            "params",
+            "stateful",
+            "clock"
+          ]
+        },
+        {
+          "method": "POST",
+          "route": "/androidpublisher/v3/applications/{package}/purchases/subscriptions/{sku}/tokens/{action}",
+          "tags": [
+            "params",
+            "stateful",
+            "clock"
+          ]
+        },
+        {
+          "method": "POST",
+          "route": "/androidpublisher/v3/applications/{package}/purchases/subscriptionsv2/tokens/{action}",
+          "tags": [
+            "body",
+            "params",
+            "stateful",
+            "clock"
+          ]
+        },
+        {
+          "method": "GET",
+          "route": "/androidpublisher/v3/applications/{package}/purchases/voidedpurchases",
+          "tags": [
+            "query",
+            "params",
+            "stateful",
+            "clock"
+          ]
+        },
+        {
+          "method": "GET",
+          "route": "/androidpublisher/v3/applications/{package}/orders/{order}",
+          "tags": [
+            "params",
+            "stateful",
+            "clock"
+          ]
+        },
+        {
+          "method": "POST",
+          "route": "/androidpublisher/v3/applications/{package}/orders/{action}",
+          "tags": [
+            "body",
+            "query",
+            "params",
+            "stateful",
+            "clock"
+          ]
+        },
+        {
+          "method": "GET",
+          "route": "/androidpublisher/v3/applications/{package}/orders:batchGet",
+          "tags": [
+            "params",
+            "stateful",
+            "clock"
+          ]
+        },
+        {
+          "method": "GET",
+          "route": "/androidpublisher/v3/applications/{package}/purchases/products/{sku}/tokens/{token}",
+          "tags": [
+            "params",
+            "stateful",
+            "clock"
+          ]
+        },
+        {
+          "method": "PUT",
+          "route": "/_stunt/{package}/advance",
+          "tags": [
+            "body",
+            "params",
+            "stateful",
+            "clock"
+          ]
+        },
+        {
+          "method": "PUT",
+          "route": "/_stunt/{package}/delivery",
+          "tags": [
+            "body",
+            "params",
+            "stateful"
           ]
         }
       ]

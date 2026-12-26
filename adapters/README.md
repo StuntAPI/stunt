@@ -29,6 +29,8 @@ The unbranded, generic adapter scaffold (`stunt adapter new`) is unaffected by t
 | Directory | Simulates | Backing |
 |---|---|---|
 | `adapters/stripe-style` | a Stripe-style payments API (charges, customers, balance, events) | Collection + Starlark |
+| `adapters/apple-appstore-server-style` | an App Store Server API-style simulator for signed transactions, renewals and notifications | KV + Starlark |
+| `adapters/google-play-publisher-style` | a Google Play Publisher-style simulator for purchases, subscriptions and refunds | Identity + KV + Starlark |
 | `adapters/drive-style` | a Google-Drive-style files API (files, folders, about/quota) | Blob + Collection |
 | `adapters/twitter-style` | an X.com / Twitter-style API (auth, tweets, users, timeline) | Identity + Collection (pure-mock) |
 | `adapters/echo-style` | a generic gRPC service (Say, Add, ListEchoes) — gRPC reference example | Collection + KV + Starlark |
@@ -373,6 +375,9 @@ Every handler receives a `req` argument with:
 | `req.raw_body` | `str` | The verbatim request body bytes (as a string). Use it for non-JSON / binary content (e.g. an S3 object upload) where the parsed `body` map is meaningless — store it via `store_blob` so it round-trips byte-exact |
 | `req.params` | `dict[str, str]` | Path parameters extracted from route. `{id}` matches one segment; a terminal `{key+}` is greedy and captures the remaining URL-decoded path (outer slashes trimmed, so a trailing slash collapses — `dir/` and `dir` address the same key), slashes included (the S3 object-key shape: `/{bucket}/{key+}` matches `photos/2024/a.jpg` as one key) |
 | `req.query` | `dict[str, str]` | Query parameters (first value of each key) |
+| `req.query_values` | `dict[str, list[str]]` | All values for each query parameter in request order |
+
+For provider timestamps, `clock.parse_rfc3339(timestamp)` returns a pair of Unix seconds and nanoseconds, or `None` on invalid input. `clock.unix_to_rfc3339(seconds, nanoseconds=0)` formats the instant in UTC and preserves fractional precision.
 
 ## Serializing concurrent handler calls (`concurrency_key`)
 
@@ -386,7 +391,7 @@ endpoints:
     concurrency_key: session   # calls with the same {session} run one at a time
 ```
 
-The route must contain `{concurrency_key}` (validated at adapter load). Calls with different keys still run in parallel; the lock is released when the handler returns, across every early-return path. This is the recommended fix whenever a handler's correctness depends on more than one store operation being atomic.
+Use `concurrency_key: "*"` to share a lock across the endpoints marked with `"*"` in one service. Other keys must name a path parameter on the route. Calls with different keys still run in parallel; the lock is released when the handler returns, across every early-return path. This is the recommended fix whenever a handler's correctness depends on more than one store operation being atomic.
 
 ## State persistence
 Adapter state (collections, KV stores, blobs) persists on disk in `.stunt/state/` next to your

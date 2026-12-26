@@ -55,6 +55,14 @@ adapters:
       - "No provider-certificate auth — only JWT provider tokens"
       - "No 429 TooManyRequests or 503 ServiceUnavailable rate-limit responses"
       - "No Web Push endpoints (Safari webpush) or VOIP push handling"
+  apple-appstore-server-style:
+    deviations:
+      - "Local fixture control installs one sandbox customer and disposable trust chain"
+      - "Signed sandbox snapshots, local cursors and one-customer mass extensions completed inline"
+      - "Synthetic legacy receipt and separate sandbox path. Queue delivery requires the local sender"
+    missing:
+      - "No device checkout, production trust, order lookup or App Store billing scheduler"
+      - "No Family Sharing propagation, hosted delivery or customer email"
   apple-appstoreconnect-style:
     deviations:
       - "JWT signature crypto NOT verified — structural plus registry check only"
@@ -568,6 +576,14 @@ adapters:
       - "IAM policies are stored but not enforced — testIamPermissions always grants"
       - "No App Engine queue.yaml/xml semantics (DISABLED state, queue-file overrides)"
       - "CMEK config is metadata-only; nothing is encrypted"
+  google-play-publisher-style:
+    deviations:
+      - "Synthetic OAuth principals and package snapshots with distinct product IDs per token"
+      - "Fixed USD prices, zero tax, 30-day renewal periods and request-driven billing time"
+      - "Local void cursors, representative error reasons and a loopback RTDN sender"
+    missing:
+      - "No device checkout, catalog administration, funds movement or financial reporting"
+      - "No hosted Pub/Sub, chargeback decisions or provider-specific tester acceleration"
   google-iam-style:
     deviations:
       - "JWKS serves one fixed synthetic RSA-2048 key (kid mock-google-key-1)"

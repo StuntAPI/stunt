@@ -180,6 +180,7 @@ func parseGoRecords(dir string) ([]check, error) {
 // attributed to.
 var nodeSuiteSDK = map[string]string{
 	"anthropic.test.ts":      "anthropic-node",
+	"appstore.test.ts":       "app-store-server-library",
 	"awss3.test.ts":          "aws-sdk-js-v3",
 	"bluesky.test.ts":        "atproto",
 	"discord.test.ts":        "discord-node",
@@ -326,7 +327,7 @@ func loadVersions(confDir string) (map[string]string, error) {
 		return nil, fmt.Errorf("%s: no dependencies block", filepath.Join(confDir, "node", "package.json"))
 	}
 	for _, m := range depLineRe.FindAllStringSubmatch(blk[1], -1) {
-		out[m[1]] = strings.TrimPrefix(m[2], "^")
+		out[m[1]] = m[2]
 	}
 	return out, nil
 }
@@ -406,26 +407,27 @@ var goModuleBases = map[string]string{
 }
 
 var nodePackages = map[string]string{
-	"anthropic-node":         "@anthropic-ai/sdk",
-	"aws-sdk-js-v3":          "@aws-sdk/client-s3",
-	"discord-node":           "@discordjs/rest",
-	"hubspot-node":           "@hubspot/api-client",
-	"jira-js":                "jira.js",
-	"jsforce":                "jsforce",
-	"octokit":                "octokit",
-	"openai-node":            "openai",
-	"plaid-node":             "plaid",
-	"resend-node":            "resend",
-	"slack-node":             "@slack/web-api",
-	"atproto":                "@atproto/api",
-	"microsoft-graph-client": "@microsoft/microsoft-graph-client",
-	"node-zendesk":           "node-zendesk",
-	"square-node":            "square",
-	"stripe-node":            "stripe",
-	"twilio-node":            "twilio",
+	"anthropic-node":           "@anthropic-ai/sdk",
+	"app-store-server-library": "@apple/app-store-server-library",
+	"aws-sdk-js-v3":            "@aws-sdk/client-s3",
+	"discord-node":             "@discordjs/rest",
+	"hubspot-node":             "@hubspot/api-client",
+	"jira-js":                  "jira.js",
+	"jsforce":                  "jsforce",
+	"octokit":                  "octokit",
+	"openai-node":              "openai",
+	"plaid-node":               "plaid",
+	"resend-node":              "resend",
+	"slack-node":               "@slack/web-api",
+	"atproto":                  "@atproto/api",
+	"microsoft-graph-client":   "@microsoft/microsoft-graph-client",
+	"node-zendesk":             "node-zendesk",
+	"square-node":              "square",
+	"stripe-node":              "stripe",
+	"twilio-node":              "twilio",
 }
 
-// Version constraints. A "pinned" version is an exact go.mod entry, so a run is
+// Version constraints. A "pinned" version is an exact dependency, so a run is
 // reproducible from it. A "floor" is a declared minimum taken from an npm caret
 // range in package.json, so the version actually exercised may be higher than the
 // one printed.
@@ -477,7 +479,11 @@ func resolveVersions(checks []check, versions map[string]string) (map[string]sdk
 			if !ok {
 				return nil, fmt.Errorf("package.json has no %q dependency for sdk %q", pkg, label)
 			}
-			out[label] = sdkVersion{Version: v, Constraint: constraintFloor}
+			constraint := constraintPinned
+			if strings.HasPrefix(v, "^") {
+				constraint = constraintFloor
+			}
+			out[label] = sdkVersion{Version: strings.TrimPrefix(v, "^"), Constraint: constraint}
 			continue
 		}
 		base, suffix := label, ""
@@ -525,17 +531,18 @@ var surfaceSource = map[string]surfaceSpec{
 	"apps-script-style": {Kind: "google", Ref: "script/v1", Label: "google-api-go-client"},
 	// ga4 spans two real services: the Data API and the Admin API the
 	// adapter's /v1beta aliases serve.
-	"ga4-style":            {Kind: "google", Ref: "analyticsdata/v1beta", Also: "analyticsadmin/v1beta", Label: "google-api-go-client"},
-	"gcalendar-style":      {Kind: "google", Ref: "calendar/v3", Label: "google-api-go-client"},
-	"gdocs-style":          {Kind: "google", Ref: "docs/v1", Label: "google-api-go-client"},
-	"gmail-style":          {Kind: "google", Ref: "gmail/v1", Label: "google-api-go-client"},
-	"google-admin-style":   {Kind: "google", Ref: "admin/directory/v1", Label: "google-api-go-client"},
-	"google-iam-style":     {Kind: "google", Ref: "iam/v1", Label: "google-api-go-client"},
-	"gsearchconsole-style": {Kind: "google", Ref: "searchconsole/v1", Label: "google-api-go-client"},
-	"gsheets-style":        {Kind: "google", Ref: "sheets/v4", Label: "google-api-go-client"},
-	"gtasks-style":         {Kind: "google", Ref: "tasks/v1", Label: "google-api-go-client"},
-	"drive-style":          {Kind: "google", Ref: "drive/v3", Label: "google-api-go-client"},
-	"youtube-style":        {Kind: "google", Ref: "youtube/v3", Label: "google-api-go-client"},
+	"ga4-style":                   {Kind: "google", Ref: "analyticsdata/v1beta", Also: "analyticsadmin/v1beta", Label: "google-api-go-client"},
+	"gcalendar-style":             {Kind: "google", Ref: "calendar/v3", Label: "google-api-go-client"},
+	"gdocs-style":                 {Kind: "google", Ref: "docs/v1", Label: "google-api-go-client"},
+	"gmail-style":                 {Kind: "google", Ref: "gmail/v1", Label: "google-api-go-client"},
+	"google-admin-style":          {Kind: "google", Ref: "admin/directory/v1", Label: "google-api-go-client"},
+	"google-iam-style":            {Kind: "google", Ref: "iam/v1", Label: "google-api-go-client"},
+	"google-play-publisher-style": {Kind: "google", Ref: "androidpublisher/v3", Label: "google-api-go-client"},
+	"gsearchconsole-style":        {Kind: "google", Ref: "searchconsole/v1", Label: "google-api-go-client"},
+	"gsheets-style":               {Kind: "google", Ref: "sheets/v4", Label: "google-api-go-client"},
+	"gtasks-style":                {Kind: "google", Ref: "tasks/v1", Label: "google-api-go-client"},
+	"drive-style":                 {Kind: "google", Ref: "drive/v3", Label: "google-api-go-client"},
+	"youtube-style":               {Kind: "google", Ref: "youtube/v3", Label: "google-api-go-client"},
 	// Node SDK embedded tables.
 	"github-style":  {Kind: "node", Ref: "@octokit/plugin-rest-endpoint-methods", Label: "octokit"},
 	"hubspot-style": {Kind: "node", Ref: "@hubspot/api-client", Label: "hubspot-node"},
@@ -763,7 +770,7 @@ same as *no client existing*.
 	// Insert B: version legend, stating the same semantics as
 	// summary.sdk_version_semantics so the two cannot disagree.
 	fmt.Fprintf(&b, "**Version annotations.** A version with no annotation is an exact "+
-		"`go.mod` entry, so a run reproduces from it. *(floor)* marks a declared "+
+		"dependency, so a run reproduces from it. *(floor)* marks a declared "+
 		"*minimum* — the npm caret range in `package.json` — so the version actually "+
 		"exercised may be higher than the one printed. Prefer a pinned version when "+
 		"you need to reproduce a run exactly.\n\n")
@@ -1021,7 +1028,7 @@ func languageList(ls []string) string {
 
 // sdkVersionSemantics is the legend rendered in the markdown preamble and
 // published alongside the data, so the two cannot disagree.
-const sdkVersionSemantics = "sdks[].constraint is \"pinned\" (an exact go.mod entry, " +
+const sdkVersionSemantics = "sdks[].constraint is \"pinned\" (an exact dependency, " +
 	"reproducible from it) or \"floor\" (a declared minimum from an npm caret range, " +
 	"which may resolve higher at install time). The value is never annotated in place."
 
@@ -1105,7 +1112,7 @@ type routeJSON struct {
 type sdkJSON struct {
 	Label   string `json:"label"`
 	Version string `json:"version"`
-	// Constraint is "pinned" (an exact go.mod entry, reproducible) or "floor" (a
+	// Constraint is "pinned" (an exact dependency, reproducible) or "floor" (a
 	// declared npm minimum, possibly resolved higher at install). Kept out of
 	// Version so a consumer can compare or sort without parsing a suffix.
 	Constraint string `json:"constraint"`

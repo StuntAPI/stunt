@@ -215,7 +215,7 @@ replace x => y
 	if got["github.com/google/go-github/v89"] != "v89.0.0" {
 		t.Fatalf("major-suffixed module: %+v", got)
 	}
-	if got["stripe"] != "22.5.0" {
+	if got["stripe"] != "^22.5.0" {
 		t.Fatalf("package.json floor: %+v", got)
 	}
 }
@@ -224,12 +224,14 @@ func TestResolveVersions(t *testing.T) {
 	versions := map[string]string{
 		"github.com/google/go-github/v89": "v89.0.0",
 		"github.com/stripe/stripe-go/v86": "v86.3.0",
-		"stripe":                          "22.5.0",
+		"stripe":                          "^22.5.0",
+		"@apple/app-store-server-library": "4.0.0",
 	}
 	checks := []check{
 		{SDK: "go-github/v89", Adapter: "github-style", Name: "x"},
 		{SDK: "stripe-go/v86", Adapter: "stripe-style", Name: "x"},
 		{SDK: "stripe-node", Adapter: "stripe-style", Name: "x"},
+		{SDK: "app-store-server-library", Adapter: "apple-appstore-server-style", Name: "x"},
 	}
 	got, err := resolveVersions(checks, versions)
 	if err != nil {
@@ -245,6 +247,7 @@ func TestResolveVersions(t *testing.T) {
 		{"go-github/v89", "v89.0.0", constraintPinned},
 		{"stripe-go/v86", "v86.3.0", constraintPinned},
 		{"stripe-node", "22.5.0", constraintFloor},
+		{"app-store-server-library", "4.0.0", constraintPinned},
 	} {
 		g := got[want.label]
 		if g.Version != want.version || g.Constraint != want.constraint {

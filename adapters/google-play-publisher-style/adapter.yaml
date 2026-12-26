@@ -1,0 +1,75 @@
+id: google-play-publisher-style
+name: "Google Play Android Developer API-style simulator (unofficial)"
+version: "0.1.0"
+api:
+  name: "Google Play Android Developer API"
+  version: "v3"
+endpoints:
+  - route: /_stunt/{package}
+    method: PUT
+    handler: scripts/store.star#seed
+    concurrency_key: package
+  - route: /token
+    method: POST
+    handler: scripts/store.star#token
+  - route: /androidpublisher/v3/applications/{package}/purchases/productsv2/tokens/{token}
+    method: GET
+    handler: scripts/store.star#product
+    concurrency_key: package
+  - route: /androidpublisher/v3/applications/{package}/purchases/subscriptionsv2/tokens/{token}
+    method: GET
+    handler: scripts/store.star#subscription
+    concurrency_key: package
+  - route: /androidpublisher/v3/applications/{package}/purchases/products/{sku}/tokens/{action}
+    method: POST
+    handler: scripts/store.star#product_action
+    concurrency_key: package
+  - route: /androidpublisher/v3/applications/{package}/purchases/subscriptions/{sku}/tokens/{action}
+    method: POST
+    handler: scripts/store.star#subscription_action
+    concurrency_key: package
+  - route: /androidpublisher/v3/applications/{package}/purchases/subscriptionsv2/tokens/{action}
+    method: POST
+    handler: scripts/store.star#change
+    concurrency_key: package
+  - route: /androidpublisher/v3/applications/{package}/purchases/voidedpurchases
+    method: GET
+    handler: scripts/store.star#voids
+    concurrency_key: package
+  - route: /androidpublisher/v3/applications/{package}/orders/{order}
+    method: GET
+    handler: scripts/store.star#order
+    concurrency_key: package
+  - route: /androidpublisher/v3/applications/{package}/orders/{action}
+    method: POST
+    handler: scripts/store.star#refund
+    concurrency_key: package
+  - route: /androidpublisher/v3/applications/{package}/orders:batchGet
+    method: GET
+    handler: scripts/store.star#batch
+    concurrency_key: package
+  - route: /androidpublisher/v3/applications/{package}/purchases/products/{sku}/tokens/{token}
+    method: GET
+    handler: scripts/store.star#legacy
+    concurrency_key: package
+  - route: /_stunt/{package}/advance
+    method: PUT
+    handler: scripts/store.star#advance
+    concurrency_key: package
+  - route: /_stunt/{package}/delivery
+    method: PUT
+    handler: scripts/store.star#delivery
+    concurrency_key: package
+profiles:
+  store-throttled: "Return a quota error on authenticated requests"
+  store-unavailable: "Return a temporary server error before processing an authenticated store operation"
+  lost-ack: "Commit consumption or acknowledgement but return a server error to the caller"
+identity:
+  token_scheme: bearer
+rules:
+  - name: catchall-404
+    match: { path: "/**" }
+    respond:
+      status: 404
+      body:
+        inline: {message: "Unknown store route"}

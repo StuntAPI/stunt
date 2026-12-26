@@ -1,0 +1,9 @@
+version: 1
+network:
+  mode: port
+  base_port: 18950
+services:
+  apple:
+    adapter: embedded:apple-appstore-server-style
+  play:
+    adapter: embedded:google-play-publisher-style
