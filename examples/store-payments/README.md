@@ -73,6 +73,30 @@ done
 
 For the synthetic [multi-line scenario](../../adapters/google-play-publisher-style/), install `play-multi`, submit token `multi-token` and deliver `play-multi-push.json`. Read both product lines. POST to `$api/purchases/products/gems/tokens/multi-token:consume`, then repeat for coins. Verify both states via GET `$api/purchases/productsv2/tokens/multi-token`. Install `play-multi-partial` and then `play-multi-void`, replaying the matching `-push.json` after each install. Both later snapshots assume consumption completed. One coin unit is withdrawn on the first void. The second void withdraws two more coin units and two gem units. Repeat the old partial delivery without reinstalling its snapshot. The ledger should remain unchanged.
 
+## Deliver notifications from state changes
+
+For queued deliveries, keep Stunt running and start a local receiver. Replace the two receiver URLs below. The sender requires literal loopback IPs and refuses redirects. It drains the current queue and exits. Run one sender per queue. The receiver can call the store during delivery. An interruption before reporting success leaves the same message available on restart.
+
+```sh
+install_snapshot apple-renewable "$apple/_stunt/store"
+apple_auth="Authorization: Bearer $(cat data/apple.jwt)"
+test_url=$apple/inApps/v1/notifications/test
+test_id=$(curl -fsS -X POST -H "$apple_auth" "$test_url" | jq -r .testNotificationToken)
+./stores -queue "$apple/_stunt/delivery" -to http://127.0.0.1:9000/apple
+curl -fsS -H "$apple_auth" "$test_url/$test_id" | jq .sendAttempts
+
+install_snapshot play-purchased "$play/_stunt/test.example.store"
+curl -fsS -X PUT -H 'X-Stunt-Fixture: 1' -H 'Content-Type: application/json' \
+  -d '{"seconds":259200}' "$play/_stunt/test.example.store/advance"
+./stores -queue "$play/_stunt/test.example.store/delivery" \
+  -push-token data/push.jwt -to http://127.0.0.1:9000/play
+curl -fsS -H "$auth" "$api/orders/order-1" | jq .state
+```
+
+The Apple test reports one [sandbox attempt](https://developer.apple.com/documentation/appstoreservernotifications/responding-to-app-store-server-notifications). The Play example advances three days without acknowledgement, so the order becomes `REFUNDED`. To test redelivery, return 503 once, then 204. The sender uses [Pub/Sub acknowledgement codes](https://cloud.google.com/pubsub/docs/push) and locally chosen waits of one, two and four seconds. A fourth failure leaves the message queued. File replay stays single-attempt.
+
+Only `apple-renewable.json` includes the generated test leaf private key so the simulator can sign changed state. Keep the fixture directory, local request logs and state private. Never reuse that key or trust root outside this disposable test.
+
 ## Failure cases and expected backend behavior
 
 These scenarios come from provider guidance. They are not a frequency ranking. The store example exercises provider contracts. Assertions about access, balances and ownership belong in the receiving application's integration suite.
@@ -86,8 +110,15 @@ These scenarios come from provider guidance. They are not a frequency ranking. T
 | Temporary billing failure | Use `apple-grace` then `apple-recovery`, or Play grace, hold and recovery snapshots. | Honor the signed grace date. Suspend on hold and restore after recovery. See [Apple billing](https://developer.apple.com/documentation/storekit/handling-subscriptions-billing) and [notification types](https://developer.apple.com/documentation/appstoreservernotifications/notificationtype). |
 | Missed reversal or stale refund | Install `apple-refund`, then `apple-reversed` without sending the second push. Fetch history and replay the older message. | Reconcile current signed data. Preserve a second independent source of access. See [Apple history](https://developer.apple.com/documentation/appstoreserverapi/get-notification-history) and [retry behavior](https://developer.apple.com/documentation/appstoreservernotifications/responding-to-app-store-server-notifications). |
 | Invalid sender or account | Use credentials from a different run, a different package or a mismatched account. Alter the signed payload before delivering it to the receiver. | Reject invalid evidence before mutating state. Check [Apple signatures](https://developer.apple.com/documentation/appstoreservernotifications/receiving-app-store-server-notifications) and [Pub/Sub authentication](https://cloud.google.com/pubsub/docs/authenticate-push-subscriptions). |
-| Provider outage or quota | Activate `store-unavailable` for one service, then clear it. On Apple use `store-throttled` as well. | Back off, preserve pending work and distinguish unavailable data from an empty purchase history. [Apple Retry-After](https://developer.apple.com/documentation/appstoreserverapi/identifying-rate-limits) uses a Unix timestamp in milliseconds. |
+| Provider outage or quota | Activate `store-unavailable` for one service, then clear it. Use `store-throttled` for quota errors. | Back off, preserve pending work and distinguish unavailable data from an empty purchase history. [Apple Retry-After](https://developer.apple.com/documentation/appstoreserverapi/identifying-rate-limits) uses a Unix timestamp in milliseconds. |
 
-Run `go test -race ./adapters ./examples/store-payments -run 'Test(AppleMissed|AppleConsumable|AppleRefundSequence|AppleConsumptionReport|PlayMixedSettlement|PlayInterrupted|PlayCancellation|PlayRefund|ReplayDuplicate)'` from the repository root. The tests boot both adapters, verify the nested signature chain independently and exercise HTTP requests, replay and restart.
+Run the lifecycle checks from the repository root. The [Go SDK test](../../conformance/google_play_publisher_test.go) uses a signed service-account grant. The [Apple SDK test](../../conformance/node/tests/appstore.test.ts) verifies an actual queued delivery and the signed transaction and renewal inside it.
+
+```sh
+go test -race ./adapters ./examples/store-payments -run '^Test(AppleMissed|AppleConsumable|AppleRefundSequence|AppleConsumptionReport|AppleHistoryPages|AppleTestNotification|AppleExtensions|PlayMixedSettlement|PlayInterrupted|PlayCancellation|PlayRefund|PlayDeferral|PlayInstallments|PlayReview|PlayDeadlines|ReplayDuplicate)'
+(cd conformance && go test -run '^TestGooglePlayPublisherConformance$' .)
+go build -o "$run/stunt" ./cmd/stunt
+(cd conformance/node && bun install --frozen-lockfile && STUNT_BIN="$run/stunt" bun test tests/appstore.test.ts)
+```
 
 For device checkout, store configuration, price eligibility, real certificates, deadlines, automatic renewals and actual delivery use [Apple sandbox](https://developer.apple.com/documentation/storekit/testing-in-app-purchases-with-sandbox) and [Play license testers](https://developer.android.com/google/play/billing/test). Neither this simulator nor a sandbox purchase establishes production settlement.
