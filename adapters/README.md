@@ -29,6 +29,8 @@ The unbranded, generic adapter scaffold (`stunt adapter new`) is unaffected by t
 | Directory | Simulates | Backing |
 |---|---|---|
 | `adapters/stripe-style` | a Stripe-style payments API (charges, customers, balance, events) | Collection + Starlark |
+| `adapters/apple-appstore-server-style` | an App Store Server API-style simulator for signed transactions, renewals and notifications | KV + Starlark |
+| `adapters/google-play-publisher-style` | a Google Play Publisher-style simulator for purchases, subscriptions and refunds | Identity + KV + Starlark |
 | `adapters/drive-style` | a Google-Drive-style files API (files, folders, about/quota) | Blob + Collection |
 | `adapters/twitter-style` | an X.com / Twitter-style API (auth, tweets, users, timeline) | Identity + Collection (pure-mock) |
 | `adapters/echo-style` | a generic gRPC service (Say, Add, ListEchoes) — gRPC reference example | Collection + KV + Starlark |
