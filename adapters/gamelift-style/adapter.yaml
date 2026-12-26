@@ -1,0 +1,32 @@
+id: gamelift-style
+name: "Amazon GameLift Servers-style API simulator (unofficial)"
+version: "0.1.0"
+api:
+  name: "Amazon GameLift Servers"
+  version: "2015-10-01"
+
+# A placement transition and a player reservation must not race on capacity.
+endpoints:
+  - route: /service/GameLift/operation/{operation}
+    method: POST
+    handler: scripts/service.star#on_rpc
+    concurrency_key: "*"
+  - route: /
+    method: POST
+    handler: scripts/service.star#on_json
+    concurrency_key: "*"
+  - route: /_stunt/placements/{id}
+    method: POST
+    handler: scripts/service.star#on_transition
+    concurrency_key: "*"
+
+resources:
+  - name: placements
+    kind: collection
+  - name: sequence
+    kind: kv
+
+profiles:
+  access-denied: "Reject signed operations with AccessDeniedException"
+identity:
+  token_scheme: sigv4
