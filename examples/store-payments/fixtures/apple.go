@@ -21,14 +21,16 @@ func (f *fixtures) apple() {
 	})
 	f.write("apple.jwt", []byte(jwt))
 	sign := f.appleSigner()
+	purchased := f.now.Add(-time.Minute).UnixMilli()
 	coins := object{
 		"environment": "Sandbox", "bundleId": app, "appAccountToken": f.owner,
 		"productId": "coins", "transactionId": "2002", "originalTransactionId": "2002",
 		"type": "Consumable", "inAppOwnershipType": "PURCHASED", "quantity": 1,
-		"purchaseDate": f.now.Add(-time.Minute).UnixMilli(), "signedDate": f.now.UnixMilli(),
+		"purchaseDate": purchased, "originalPurchaseDate": purchased, "signedDate": purchased,
 	}
 	for _, name := range []string{"coins", "coins-refund"} {
 		if name == "coins-refund" {
+			coins["signedDate"] = f.now.UnixMilli()
 			coins["revocationDate"] = f.now.UnixMilli()
 			coins["revocationReason"] = 1
 		}

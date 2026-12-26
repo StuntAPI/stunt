@@ -114,11 +114,13 @@ func TestAppleConsumable(t *testing.T) {
 	}
 	token := s.file("apple.jwt")
 	path := base + "/inApps/v1/transactions/2002"
-	if s.verify(s.call("GET", path, token, "", 200)["signedTransactionInfo"].(string))["type"] != "Consumable" {
-		t.Fatal("missing purchase")
+	purchase := s.verify(s.call("GET", path, token, "", 200)["signedTransactionInfo"].(string))
+	if purchase["type"] != "Consumable" || purchase["purchaseDate"] == nil || purchase["originalPurchaseDate"] != purchase["purchaseDate"] {
+		t.Fatal("initial consumable must carry the original purchase date")
 	}
 	s.seed("apple-coins-refund")
-	if s.verify(s.call("GET", path, token, "", 200)["signedTransactionInfo"].(string))["revocationDate"] == nil {
-		t.Fatal("missing revocation")
+	refund := s.verify(s.call("GET", path, token, "", 200)["signedTransactionInfo"].(string))
+	if refund["revocationDate"] == nil || refund["originalPurchaseDate"] != purchase["purchaseDate"] || refund["signedDate"].(float64) <= purchase["signedDate"].(float64) {
+		t.Fatal("refund must preserve the purchase date and advance the signed date")
 	}
 }
