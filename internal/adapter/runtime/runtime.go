@@ -648,9 +648,21 @@ func buildClockBuiltins(c *clock.Clock) sk.StringDict {
 				"now_rfc3339": sk.NewBuiltin("clock.now_rfc3339", func(_ *sk.Thread, _ *sk.Builtin, _ sk.Tuple, _ []sk.Tuple) (sk.Value, error) {
 					return sk.String(c.Now().UTC().Format(time.RFC3339)), nil
 				}),
+				"parse_rfc3339": sk.NewBuiltin("clock.parse_rfc3339", func(_ *sk.Thread, _ *sk.Builtin, args sk.Tuple, kwargs []sk.Tuple) (sk.Value, error) {
+					var raw string
+					if err := sk.UnpackArgs("clock.parse_rfc3339", args, kwargs, "timestamp", &raw); err != nil {
+						return nil, err
+					}
+					t, err := time.Parse(time.RFC3339Nano, raw)
+					if err != nil {
+						return sk.None, nil
+					}
+					return sk.Tuple{sk.MakeInt64(t.Unix()), sk.MakeInt(t.Nanosecond())}, nil
+				}),
 				"unix_to_rfc3339": sk.NewBuiltin("clock.unix_to_rfc3339", func(_ *sk.Thread, _ *sk.Builtin, args sk.Tuple, kwargs []sk.Tuple) (sk.Value, error) {
 					var v sk.Value
-					if err := sk.UnpackArgs("clock.unix_to_rfc3339", args, kwargs, "unix_seconds", &v); err != nil {
+					var nanos int64
+					if err := sk.UnpackArgs("clock.unix_to_rfc3339", args, kwargs, "unix_seconds", &v, "nanoseconds?", &nanos); err != nil {
 						return nil, err
 					}
 					// A timestamp stored in a collection round-trips through JSON
@@ -659,7 +671,7 @@ func buildClockBuiltins(c *clock.Clock) sk.StringDict {
 					if !ok {
 						return nil, fmt.Errorf("clock.unix_to_rfc3339: unix_seconds must be int or float, got %s", v.Type())
 					}
-					return sk.String(time.Unix(secs, 0).UTC().Format(time.RFC3339)), nil
+					return sk.String(time.Unix(secs, nanos).UTC().Format(time.RFC3339Nano)), nil
 				}),
 			},
 		},

@@ -16,14 +16,15 @@ const maxExecutionSteps = 1_000_000
 // Request is the Go-friendly representation of an incoming HTTP request
 // passed into a Starlark handler.
 type Request struct {
-	Method  string
-	Path    string
-	Host    string // request host (r.Host) so handlers can mint self-referential URLs
-	Headers map[string]string
-	Body    map[string]any
-	RawBody string            // raw request body as a string (for non-JSON bodies, e.g. binary uploads)
-	Params  map[string]string // path params extracted from route match
-	Query   map[string]string // query parameters (first value of each key)
+	Method      string
+	Path        string
+	Host        string // request host (r.Host) so handlers can mint self-referential URLs
+	Headers     map[string]string
+	Body        map[string]any
+	RawBody     string              // raw request body as a string (for non-JSON bodies, e.g. binary uploads)
+	Params      map[string]string   // path params extracted from route match
+	Query       map[string]string   // query parameters (first value of each key)
+	QueryValues map[string][]string // all values in wire order
 }
 
 // Response is the Go-friendly representation of the HTTP response produced
@@ -336,7 +337,20 @@ func buildRequestValue(req Request) (*reqValue, error) {
 	if err != nil {
 		return nil, fmt.Errorf("query: %w", err)
 	}
-	d := sk.NewDict(8)
+	all := sk.NewDict(len(req.Query))
+	for name, first := range req.Query {
+		values := req.QueryValues[name]
+		if len(values) == 0 {
+			values = []string{first}
+		}
+		items := make([]sk.Value, len(values))
+		for i, value := range values {
+			items[i] = sk.String(value)
+		}
+		all.SetKey(sk.String(name), sk.NewList(items))
+	}
+	d := sk.NewDict(9)
+	d.SetKey(sk.String("query_values"), all)
 	d.SetKey(sk.String("method"), sk.String(req.Method))
 	d.SetKey(sk.String("path"), sk.String(req.Path))
 	d.SetKey(sk.String("host"), sk.String(req.Host))
