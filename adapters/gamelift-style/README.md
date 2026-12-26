@@ -44,12 +44,12 @@ Try `TIMED_OUT`, `CANCELLED` and `FAILED` with fresh placement IDs. These produc
 
 ## Supported operations
 
-- `StartGameSessionPlacement` accepts a queue name, a unique placement ID and a capacity. Desired player sessions consume capacity on fulfillment.
-- `DescribeGameSessionPlacement` returns the placement and, on fulfillment, its session ARN, connection details and placed players. `StopGameSessionPlacement` cancels a pending placement. Fetch the resulting envelope with the cancellation fixture.
-- `DescribeGameSessions` accepts a game session ID, `AliasId` of `alias-local` or `FleetId` of `fleet-local`. Only active sessions exist.
+- `StartGameSessionPlacement` accepts a local queue name or ARN, a unique placement ID and a capacity up to 200. Desired player sessions consume capacity on fulfillment.
+- `DescribeGameSessionPlacement` returns the placement and, on fulfillment, its session ARN, connection details and placed players. `StopGameSessionPlacement` cancels a pending placement. Cancelling a fulfilled placement returns `InvalidRequestException`. Fetch the resulting envelope with the cancellation fixture.
+- `DescribeGameSessions` accepts a full game session ARN, `AliasId` of `alias-local` or `FleetId` of `fleet-local`. Only active sessions exist.
 - `SearchGameSessions` accepts the alias or fleet. Use `creationTimeMillis ASC` or `DESC`, and optionally `hasAvailablePlayerSessions = true` or `false`. Both list operations support `Limit` and `NextToken`. Pagination is offset based and concurrent inserts can change the results.
-- `CreatePlayerSessions` reserves up to 25 seats at once. A request exceeding the remaining capacity fails as a whole with `GameSessionFullException`.
+- `CreatePlayerSessions` takes a full game session ARN and reserves up to 25 seats at once. A request exceeding the remaining capacity fails as a whole with `GameSessionFullException`.
 
-All queues share one synthetic fleet. The address `127.0.0.1:7777` is metadata only. The simulator does not start game servers, manage fleet capacity, schedule by latency, expire reservations, sign SNS messages or automatically deliver notifications.
+All queues share one synthetic fleet. The local queue rejects location priority overrides. The address `127.0.0.1:7777` is metadata only. The simulator does not start game servers, manage fleet capacity, schedule by latency, expire reservations, sign SNS messages or automatically deliver notifications.
 
 From the repository root, run `cd conformance && go test -count=1 -run TestGameLiftSDKConformance .` for the official Go SDK round trip. Compare the [placement API](https://docs.aws.amazon.com/gameliftservers/latest/apireference/API_StartGameSessionPlacement.html) and [queue event reference](https://docs.aws.amazon.com/gameliftservers/latest/developerguide/queue-events.html).

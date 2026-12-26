@@ -2,6 +2,9 @@ _REGION = "us-west-2"
 _ACCOUNT = "0000" + "0000" + "0000"
 _FLEET = "fleet-local"
 _ALIAS = "alias-local"
+_RESOURCE = "arn:aws:gamelift:" + _REGION + ":" + _ACCOUNT + ":"
+_QUEUE_PREFIX = _RESOURCE + "gamesessionqueue/"
+_SESSION_PREFIX = "arn:aws:gamelift:" + _REGION + "::gamesession/" + _FLEET + "/"
 _EVENTS = {
     "FULFILLED": "PlacementFulfilled",
     "TIMED_OUT": "PlacementTimedOut",
@@ -10,7 +13,11 @@ _EVENTS = {
 }
 
 def _error(name, message, status = 400):
-    return status, {"__type": "com.amazonaws.gamelift#" + name, "message": message}
+    # The Go SDK reads Message for modeled errors and message for generic errors.
+    body = {"__type": "com.amazonaws.gamelift#" + name, "message": message}
+    if name in ("GameSessionFullException", "InvalidRequestException", "NotFoundException"):
+        body["Message"] = message
+    return status, body
 
 def _invalid(message):
     return _error("InvalidRequestException", message)
@@ -90,10 +97,14 @@ def _start(body):
     pid = body.get("PlacementId")
     queue = body.get("GameSessionQueueName")
     size = body.get("MaximumPlayerSessionCount")
+    if type(queue) == "string" and queue.startswith(_QUEUE_PREFIX):
+        queue = queue[len(_QUEUE_PREFIX):]
+    if "PriorityConfigurationOverride" in body:
+        return _invalid("The local queue does not support location priorities.")
     if not _valid_name(pid, 48) or not _valid_name(queue, 256):
         return _invalid("Provide a placement ID and queue name.")
-    if type(size) not in ("int", "float") or size < 0 or size > 2147483647 or int(size) != size:
-        return _invalid("Provide a non-negative integer capacity.")
+    if type(size) not in ("int", "float") or size < 0 or size > 200 or int(size) != size:
+        return _invalid("Provide a capacity from 0 to 200.")
     desired = body.get("DesiredPlayerSessions", [])
     if type(desired) != "list" or len(desired) > size:
         return _invalid("Invalid desired player count.")
@@ -131,6 +142,8 @@ def _describe(body, stop):
     row = _placement(body.get("PlacementId"))
     if row == None:
         return _error("NotFoundException", "Unknown placement.")
+    if stop and row["placement"]["Status"] == "FULFILLED":
+        return _invalid("The game session has already been created.")
     if stop and row["placement"]["Status"] == "PENDING":
         _finish(row, "CANCELLED")
     return 200, {"GameSessionPlacement": row["placement"]}
@@ -148,10 +161,11 @@ def _new_player(session, player, data):
 
 def _allocate(row, detail):
     p = row["placement"]
-    arn = "arn:aws:gamelift:" + _REGION + "::gamesession/" + _FLEET + "/" + p["PlacementId"]
+    arn = _SESSION_PREFIX + p["PlacementId"]
     session = {
         "GameSessionId": arn, "FleetId": _FLEET,
-        "FleetArn": "arn:aws:gamelift:" + _REGION + ":" + _ACCOUNT + ":fleet/" + _FLEET,
+        "FleetArn": _RESOURCE + "fleet/" + _FLEET,
+        "PlayerGatewayStatus": "DISABLED", "ComputeName": "local",
         "Status": "ACTIVE", "PlayerSessionCreationPolicy": "ACCEPT_ALL",
         "CreationTime": p["EndTime"], "CurrentPlayerSessionCount": len(row["desired"]),
         "MaximumPlayerSessionCount": p["MaximumPlayerSessionCount"],
@@ -163,12 +177,12 @@ def _allocate(row, detail):
         if field in p:
             session[field] = p[field]
     p.update({"GameSessionArn": arn, "GameSessionId": arn, "GameSessionRegion": _REGION, "PlacedPlayerSessions": []})
-    for field in ["IpAddress", "DnsName", "Port"]:
+    for field in ["IpAddress", "DnsName", "Port", "PlayerGatewayStatus"]:
         p[field] = session[field]
     detail.update({
         "gameSessionArn": arn, "gameSessionRegion": _REGION, "gameSessionLocation": _REGION,
         "ipAddress": session["IpAddress"], "dnsName": session["DnsName"], "port": str(session["Port"]),
-        "placedPlayerSessions": [],
+        "placedPlayerSessions": [], "playerGatewayStatus": "DISABLED", "computeName": "local",
     })
     for player in row["desired"]:
         reserved = _new_player(session, player["PlayerId"], player.get("PlayerData"))
@@ -189,7 +203,7 @@ def _finish(row, status):
     event = {
         "version": "0", "id": eid, "detail-type": "GameLift Queue Placement Event",
         "source": "aws.gamelift", "account": _ACCOUNT, "time": ended, "region": _REGION,
-        "resources": ["arn:aws:gamelift:" + _REGION + ":" + _ACCOUNT + ":gamesessionqueue/" + queue],
+        "resources": [_QUEUE_PREFIX + queue],
         "detail": detail,
     }
     row["notification"] = {
@@ -199,11 +213,16 @@ def _finish(row, status):
     }
     store_collection("placements").update(row["id"], row)
 
+def _valid_session(value):
+    return type(value) == "string" and value.startswith("arn:aws:gamelift:") and ":gamesession/" in value
+
 def _sessions(body, search):
     selectors = [k for k in ["GameSessionId", "AliasId", "FleetId"] if k in body]
     if len(selectors) != 1 or (search and "GameSessionId" in selectors):
         return _invalid("Choose one game session, fleet or alias.")
-    if body.get("AliasId", _ALIAS) != _ALIAS or body.get("FleetId", _FLEET) != _FLEET:
+    if "GameSessionId" in selectors and not _valid_session(body["GameSessionId"]):
+        return _invalid("Provide the full game session ARN.")
+    if body.get("AliasId", _ALIAS) not in (_ALIAS, _RESOURCE + "alias/" + _ALIAS) or body.get("FleetId", _FLEET) not in (_FLEET, _RESOURCE + "fleet/" + _FLEET):
         return _error("NotFoundException", "Unknown alias or fleet.")
     limit = body.get("Limit", 20)
     if type(limit) not in ("int", "float") or int(limit) != limit or limit < 1 or limit > 100:
@@ -219,7 +238,7 @@ def _sessions(body, search):
         s = row.get("session")
         if not s:
             continue
-        if body.get("GameSessionId", s["GameSessionId"]) not in (s["GameSessionId"], row["placement"]["PlacementId"]):
+        if body.get("GameSessionId", s["GameSessionId"]) != s["GameSessionId"]:
             continue
         if body.get("StatusFilter", "ACTIVE") != "ACTIVE" or body.get("Location", _REGION) != _REGION:
             continue
@@ -242,16 +261,18 @@ def _sessions(body, search):
     return 200, result
 
 def _reserve(body):
+    if not _valid_session(body.get("GameSessionId")):
+        return _invalid("Provide the full game session ARN.")
     ids = body.get("PlayerIds")
     data = body.get("PlayerDataMap", {})
     if type(ids) != "list" or len(ids) < 1 or len(ids) > 25 or type(data) != "dict":
         return _invalid("Provide 1 to 25 player IDs and optional player data.")
     for player in ids:
-        if type(player) != "string" or not player or type(data.get(player, "")) != "string":
+        if type(player) != "string" or not player or len(player) > 1024 or type(data.get(player, "")) != "string" or len(data.get(player, "")) > 2048:
             return _invalid("Invalid player ID or player data.")
     for row in store_collection("placements").list():
         s = row.get("session")
-        if s and body.get("GameSessionId") in (s["GameSessionId"], row["placement"]["PlacementId"]):
+        if s and body.get("GameSessionId") == s["GameSessionId"]:
             if s["CurrentPlayerSessionCount"] + len(ids) > s["MaximumPlayerSessionCount"]:
                 return _error("GameSessionFullException", "Not enough available player sessions.")
             players = [_new_player(s, player, data.get(player)) for player in ids]

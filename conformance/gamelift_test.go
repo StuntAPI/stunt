@@ -72,14 +72,27 @@ func TestGameLiftSDKConformance(t *testing.T) {
 	if p.Status != "FULFILLED" || p.EndTime == nil || len(p.PlacedPlayerSessions) != 1 || aws.ToInt32(p.Port) != 7777 {
 		t.Fatalf("fulfilled placement: %#v", p)
 	}
+	var invalid *types.InvalidRequestException
+	_, err = client.StopGameSessionPlacement(ctx, &gamelift.StopGameSessionPlacementInput{PlacementId: p.PlacementId})
+	if !errors.As(err, &invalid) || invalid.ErrorMessage() == "" {
+		t.Fatalf("cancel fulfilled placement: %v", err)
+	}
+	_, err = client.CreatePlayerSessions(ctx, &gamelift.CreatePlayerSessionsInput{GameSessionId: p.PlacementId, PlayerIds: []string{"second"}})
+	if !errors.As(err, &invalid) || invalid.ErrorMessage() == "" {
+		t.Fatalf("reservation with a placement ID: %v", err)
+	}
+	_, err = client.DescribeGameSessions(ctx, &gamelift.DescribeGameSessionsInput{GameSessionId: p.PlacementId})
+	if !errors.As(err, &invalid) || invalid.ErrorMessage() == "" {
+		t.Fatalf("lookup with a placement ID: %v", err)
+	}
 	var envelope struct{ Message string }
 	var event struct {
-		Detail struct{ GameSessionArn, Type, Port string }
+		Detail struct{ GameSessionArn, Type, Port, PlayerGatewayStatus string }
 	}
 	if err := json.Unmarshal([]byte(notification), &envelope); err != nil {
 		t.Fatal(err)
 	}
-	if err := json.Unmarshal([]byte(envelope.Message), &event); err != nil || event.Detail.Type != "PlacementFulfilled" || event.Detail.Port != "7777" || event.Detail.GameSessionArn != *p.GameSessionArn {
+	if err := json.Unmarshal([]byte(envelope.Message), &event); err != nil || event.Detail.Type != "PlacementFulfilled" || event.Detail.Port != "7777" || event.Detail.PlayerGatewayStatus != "DISABLED" || event.Detail.GameSessionArn != *p.GameSessionArn {
 		t.Fatalf("event %#v, error %v", event, err)
 	}
 	join := &gamelift.CreatePlayerSessionsInput{GameSessionId: p.GameSessionArn, PlayerIds: []string{"second"}}
@@ -89,7 +102,7 @@ func TestGameLiftSDKConformance(t *testing.T) {
 	}
 	_, err = client.CreatePlayerSessions(ctx, join)
 	var full *types.GameSessionFullException
-	if !errors.As(err, &full) {
+	if !errors.As(err, &full) || full.ErrorMessage() == "" {
 		t.Fatalf("overbooking: %v", err)
 	}
 	list, err := client.DescribeGameSessions(ctx, &gamelift.DescribeGameSessionsInput{GameSessionId: p.GameSessionArn})
@@ -108,6 +121,25 @@ func TestGameLiftSDKConformance(t *testing.T) {
 	if err != nil || len(last.GameSessions) != 1 || last.NextToken != nil || *last.GameSessions[0].GameSessionId == *p.GameSessionArn {
 		t.Fatalf("second page: %#v %v", last, err)
 	}
+	// Only one caller can take the remaining seat, even with concurrent requests.
+	results := make(chan error, 2)
+	for _, player := range []string{"left", "right"} {
+		go func() {
+			_, err := client.CreatePlayerSessions(ctx, &gamelift.CreatePlayerSessionsInput{
+				GameSessionId: last.GameSessions[0].GameSessionId,
+				PlayerIds:     []string{player},
+			})
+			results <- err
+		}()
+	}
+	one, two := <-results, <-results
+	if one == nil {
+		one, two = two, one
+	}
+	if !errors.As(one, &full) || two != nil {
+		t.Fatalf("last seat: expected one success and one full game, got %v and %v", one, two)
+	}
+
 	for id, status := range map[string]string{"late": "TIMED_OUT", "cancel": "CANCELLED", "fail": "FAILED"} {
 		start(id)
 		gameTransition(t, base, id, status, 200)
@@ -115,6 +147,20 @@ func TestGameLiftSDKConformance(t *testing.T) {
 		if err != nil || string(result.GameSessionPlacement.Status) != status || result.GameSessionPlacement.GameSessionArn != nil {
 			t.Fatalf("%s: %#v %v", status, result, err)
 		}
+	}
+	const queueARN = "arn:aws:gamelift:us-west-2:000000000000:gamesessionqueue/local"
+	pending, err := client.StartGameSessionPlacement(ctx, &gamelift.StartGameSessionPlacementInput{
+		PlacementId: aws.String("queued"), GameSessionQueueName: aws.String(queueARN), MaximumPlayerSessionCount: aws.Int32(2),
+	})
+	if err != nil {
+		t.Fatalf("queue ARN: %v", err)
+	}
+	stopped, err := client.StopGameSessionPlacement(ctx, &gamelift.StopGameSessionPlacementInput{PlacementId: pending.GameSessionPlacement.PlacementId})
+	if err != nil || stopped.GameSessionPlacement.Status != "CANCELLED" {
+		t.Fatalf("cancel pending placement: %#v %v", stopped, err)
+	}
+	if !strings.Contains(gameTransition(t, base, "queued", "CANCELLED", 200), queueARN) {
+		t.Fatal("wrong resource in cancellation event")
 	}
 	bad := cfg
 	bad.Credentials = credentials.NewStaticCredentialsProvider("AKIAIOSFODNN7EXAMPLE", "wrong", "")
