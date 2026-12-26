@@ -105,6 +105,7 @@ func buildPredeclared(builtins sk.StringDict) sk.StringDict {
 		// Handlers need it to parse JSON carried in headers (e.g. Dropbox's
 		// Dropbox-API-Arg) rather than the request body.
 		"json":   starlarkjson.Module,
+		"cbor":   cborModule,
 		"crypto": cryptoModule,
 	}
 	for k, v := range builtins {

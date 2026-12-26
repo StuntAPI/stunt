@@ -1,10 +1,10 @@
 {
   "summary": {
-    "adapters": 99,
-    "checks": 254,
+    "adapters": 100,
+    "checks": 258,
     "tiers": {
       "sdk_and_vm": 2,
-      "sdk_only": 34,
+      "sdk_only": 35,
       "vm_only": 59,
       "boot": 4
     },
@@ -9297,7 +9297,7 @@
       "sdks": [
         {
           "label": "aws-sdk-go-v2",
-          "version": "v1.47.1",
+          "version": "v1.47.5",
           "constraint": "pinned"
         }
       ],
@@ -9368,7 +9368,7 @@
       "sdks": [
         {
           "label": "aws-sdk-go-v2",
-          "version": "v1.47.1",
+          "version": "v1.47.5",
           "constraint": "pinned"
         },
         {
@@ -29521,7 +29521,7 @@
       "sdks": [
         {
           "label": "aws-sdk-go-v2",
-          "version": "v1.47.1",
+          "version": "v1.47.5",
           "constraint": "pinned"
         }
       ],
@@ -102361,6 +102361,87 @@
             "auth",
             "stateful",
             "filter",
+            "errors",
+            "clock"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "gamelift-style",
+      "display_name": "Amazon GameLift Servers-style API simulator (unofficial)",
+      "adapter_version": "0.1.0",
+      "real_hosts": [],
+      "api_name": "Amazon GameLift Servers",
+      "api_version": "2015-10-01",
+      "routes": 3,
+      "verification": "SDK",
+      "sdks": [
+        {
+          "label": "aws-sdk-go-v2",
+          "version": "v1.47.5",
+          "constraint": "pinned"
+        }
+      ],
+      "behaviors": [
+        "Start and describe placement over RPCv2 CBOR, replay fulfillment and reject late cancellation",
+        "Describe and search sessions across pages, reserve the last seat under contention",
+        "Cancel a pending placement by ID and verify timeout and failure outcomes",
+        "Send, receive and acknowledge a placement notification through SQS"
+      ],
+      "missing": [
+        "Fleet provisioning, game server processes and latency-based placement",
+        "Automatic notification delivery and reservation expiry"
+      ],
+      "deviations": [
+        "A fixture resolves pending placements and returns an unsigned SNS envelope for replay",
+        "One synthetic fleet, one region and a limited set of search filters and sort orders",
+        "SigV4 uses example credentials and omits IAM policy and expiry checks"
+      ],
+      "covered": [
+        {
+          "method": "POST",
+          "route": "/service/GameLift/operation/{operation}"
+        },
+        {
+          "method": "POST",
+          "route": "/"
+        },
+        {
+          "method": "POST",
+          "route": "/_stunt/placements/{id}"
+        }
+      ],
+      "derived_behaviors": [
+        {
+          "method": "POST",
+          "route": "/service/GameLift/operation/{operation}",
+          "tags": [
+            "query",
+            "params",
+            "stateful",
+            "errors",
+            "clock"
+          ]
+        },
+        {
+          "method": "POST",
+          "route": "/",
+          "tags": [
+            "body",
+            "query",
+            "stateful",
+            "clock"
+          ]
+        },
+        {
+          "method": "POST",
+          "route": "/_stunt/placements/{id}",
+          "tags": [
+            "body",
+            "params",
+            "auth",
+            "stateful",
             "errors",
             "clock"
           ]
@@ -198822,7 +198903,7 @@
       "sdks": [
         {
           "label": "aws-sdk-go-v2",
-          "version": "v1.47.1",
+          "version": "v1.47.5",
           "constraint": "pinned"
         }
       ],

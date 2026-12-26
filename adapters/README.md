@@ -39,6 +39,7 @@ The unbranded, generic adapter scaffold (`stunt adapter new`) is unaffected by t
 | `adapters/smartbill-style` | a SmartBill-style Romanian invoicing API (invoices, estimates, payments, purchase invoices, stocks) | Collection + Starlark |
 | `adapters/auth0-style` | an Auth0-style authentication API (OIDC discovery/authorize/token/userInfo, Management API v2 users + roles) | Collection + Starlark |
 | `adapters/sqs-style` | an Amazon SQS-style queue API (JSON protocol: queues, send/receive/delete, visibility timeout, batches) | Collection + Starlark |
+| [`adapters/gamelift-style`](gamelift-style/README.md) | Amazon GameLift Servers-style placement, player reservations and queue notifications over Smithy CBOR or AWS JSON | Collection + Starlark |
 | `adapters/dynamodb-style` | an Amazon DynamoDB-style key-value API (JSON protocol: tables, typed items, Query/Scan with an expression subset) | Collection + Starlark |
 
 Each adapter is **broader than a minimal demo** but remains an MVP: enough endpoints to be a useful
@@ -386,7 +387,7 @@ endpoints:
     concurrency_key: session   # calls with the same {session} run one at a time
 ```
 
-The route must contain `{concurrency_key}` (validated at adapter load). Calls with different keys still run in parallel; the lock is released when the handler returns, across every early-return path. This is the recommended fix whenever a handler's correctness depends on more than one store operation being atomic.
+Use `concurrency_key: "*"` to share a lock across the endpoints marked with `"*"` in one service. Other keys must name a path parameter on the route. Calls with different keys still run in parallel; the lock is released when the handler returns, across every early-return path. This is the recommended fix whenever a handler's correctness depends on more than one store operation being atomic.
 
 ## State persistence
 Adapter state (collections, KV stores, blobs) persists on disk in `.stunt/state/` next to your

@@ -148,7 +148,11 @@ func (e *Engine) runHandler(
 	// declared on the endpoint) so a handler's read-modify-write across stores
 	// runs atomically per key. Released on return, across every early return.
 	if ep.ConcurrencyKey != "" {
-		release := st.handlerLocks.acquire(params[ep.ConcurrencyKey])
+		key := params[ep.ConcurrencyKey]
+		if ep.ConcurrencyKey == "*" {
+			key = "" // path parameters are non-empty
+		}
+		release := st.handlerLocks.acquire(key)
 		defer release()
 	}
 
