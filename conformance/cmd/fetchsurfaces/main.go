@@ -51,6 +51,16 @@ type provider struct {
 // genmatrix fail loudly.
 var providers = []provider{
 	{
+		Adapters: []string{"microsoft-fabric-style"},
+		Name:     "Microsoft Fabric Warehouse, WarehouseSnapshot and Core",
+		Sources: []source{
+			{URL: "https://raw.githubusercontent.com/microsoft/fabric-rest-api-specs/13c6764e0b2e213b8a3df5ce58b04bbff841aa56/warehouse/swagger.json", AddPrefix: "/v1"},
+			{URL: "https://raw.githubusercontent.com/microsoft/fabric-rest-api-specs/13c6764e0b2e213b8a3df5ce58b04bbff841aa56/warehouseSnapshot/swagger.json", AddPrefix: "/v1"},
+			{URL: "https://raw.githubusercontent.com/microsoft/fabric-rest-api-specs/13c6764e0b2e213b8a3df5ce58b04bbff841aa56/platform/swagger.json", AddPrefix: "/v1"},
+		},
+		License: "MIT",
+	},
+	{
 		Adapters: []string{"microsoft-graph-style", "entra-id-style"},
 		Name:     "msgraph-metadata v1.0",
 		// The spec keeps /v1.0 in its server URL; the adapter serves it in

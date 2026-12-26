@@ -1,11 +1,11 @@
 {
   "summary": {
-    "adapters": 99,
+    "adapters": 100,
     "checks": 254,
     "tiers": {
       "sdk_and_vm": 2,
       "sdk_only": 34,
-      "vm_only": 59,
+      "vm_only": 60,
       "boot": 4
     },
     "sdk_languages": [
@@ -29967,7 +29967,7 @@
       "real_hosts": [],
       "api_name": "Microsoft Graph / Entra ID",
       "api_version": "v1.0",
-      "routes": 10,
+      "routes": 14,
       "verification": "SDK",
       "sdks": [
         {
@@ -29994,7 +29994,7 @@
         "No groups, members, or memberOf endpoints (/v1.0/groups)",
         "No directory roles, role assignments, or organization endpoints",
         "No B2B invitations (POST /invitations) or guest users",
-        "No client-credentials or device-code token grant support",
+        "No device-code grant. Tenant client credentials support only SQL and Fabric REST .default scopes.",
         "No signInLogs, audit logs, or user activities"
       ],
       "deviations": [
@@ -30014,6 +30014,22 @@
         {
           "method": "GET",
           "route": "/common/discovery/v2.0/keys"
+        },
+        {
+          "method": "GET",
+          "route": "/{tenant}/v2.0/.well-known/openid-configuration"
+        },
+        {
+          "method": "GET",
+          "route": "/{tenant}/oauth2/v2.0/authorize"
+        },
+        {
+          "method": "POST",
+          "route": "/{tenant}/oauth2/v2.0/token"
+        },
+        {
+          "method": "GET",
+          "route": "/{tenant}/discovery/v2.0/keys"
         },
         {
           "method": "GET",
@@ -100155,8 +100171,10 @@
           "route": "/common/oauth2/v2.0/authorize",
           "tags": [
             "query",
+            "params",
             "stateful",
-            "errors"
+            "errors",
+            "clock"
           ]
         },
         {
@@ -100164,6 +100182,7 @@
           "route": "/common/oauth2/v2.0/token",
           "tags": [
             "body",
+            "params",
             "stateful",
             "errors",
             "clock"
@@ -100172,6 +100191,40 @@
         {
           "method": "GET",
           "route": "/common/discovery/v2.0/keys",
+          "tags": []
+        },
+        {
+          "method": "GET",
+          "route": "/{tenant}/v2.0/.well-known/openid-configuration",
+          "tags": [
+            "params"
+          ]
+        },
+        {
+          "method": "GET",
+          "route": "/{tenant}/oauth2/v2.0/authorize",
+          "tags": [
+            "query",
+            "params",
+            "stateful",
+            "errors",
+            "clock"
+          ]
+        },
+        {
+          "method": "POST",
+          "route": "/{tenant}/oauth2/v2.0/token",
+          "tags": [
+            "body",
+            "params",
+            "stateful",
+            "errors",
+            "clock"
+          ]
+        },
+        {
+          "method": "GET",
+          "route": "/{tenant}/discovery/v2.0/keys",
           "tags": []
         },
         {
@@ -118080,6 +118133,1264 @@
             "stateful",
             "webhooks",
             "errors",
+            "clock"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "microsoft-fabric-style",
+      "display_name": "Microsoft Fabric-style Warehouse REST API simulator (unofficial)",
+      "adapter_version": "0.1.0",
+      "real_hosts": [
+        "api.fabric.microsoft.com"
+      ],
+      "api_name": "Microsoft Fabric",
+      "api_version": "v1",
+      "routes": 30,
+      "verification": "VM",
+      "sdks": [],
+      "behaviors": [],
+      "vm_behaviors": [
+        "Bearer gate, workspace discovery and unknown workspace",
+        "Warehouse create, read, rename, connection string and delete",
+        "Warehouse folder filters and continuation links",
+        "Snapshot parent validation, point-in-time update and deletion",
+        "Asynchronous creation, polling, result retries and unknown operations",
+        "Warehouse definitions preserve inline parts and reject malformed replacements",
+        "Restore points are scoped to a warehouse and restore its saved definition",
+        "Workspace connection mode and custom SQL pool allocation",
+        "Per-warehouse SQL audit settings and action groups"
+      ],
+      "missing": [
+        "No SQL endpoint, TDS, OneLake data, actual provisioning or query execution.",
+        "Core operations outside workspace discovery and operation polling are out of scope."
+      ],
+      "deviations": [
+        "One synthetic workspace. Bearer presence is checked without validating tenant permissions or token audience.",
+        "Connection strings are placeholders. The async profile simulates polling without running background jobs."
+      ],
+      "covered": [
+        {
+          "method": "GET",
+          "route": "/v1/operations/{operationId}"
+        },
+        {
+          "method": "GET",
+          "route": "/v1/operations/{operationId}/result"
+        },
+        {
+          "method": "GET",
+          "route": "/v1/workspaces"
+        },
+        {
+          "method": "GET",
+          "route": "/v1/workspaces/{workspaceId}"
+        },
+        {
+          "method": "GET",
+          "route": "/v1/workspaces/{workspaceId}/warehouses"
+        },
+        {
+          "method": "POST",
+          "route": "/v1/workspaces/{workspaceId}/warehouses"
+        },
+        {
+          "method": "GET",
+          "route": "/v1/workspaces/{workspaceId}/warehouses/settings"
+        },
+        {
+          "method": "POST",
+          "route": "/v1/workspaces/{workspaceId}/warehouses/settings/setConnectionMode"
+        },
+        {
+          "method": "GET",
+          "route": "/v1/workspaces/{workspaceId}/warehouses/sqlPoolsConfiguration"
+        },
+        {
+          "method": "PATCH",
+          "route": "/v1/workspaces/{workspaceId}/warehouses/sqlPoolsConfiguration"
+        },
+        {
+          "method": "PATCH",
+          "route": "/v1/workspaces/{workspaceId}/warehouses/{itemId}/settings/sqlAudit"
+        },
+        {
+          "method": "GET",
+          "route": "/v1/workspaces/{workspaceId}/warehouses/{itemId}/settings/sqlAudit"
+        },
+        {
+          "method": "POST",
+          "route": "/v1/workspaces/{workspaceId}/warehouses/{itemId}/settings/sqlAudit/setAuditActionsAndGroups"
+        },
+        {
+          "method": "GET",
+          "route": "/v1/workspaces/{workspaceId}/warehouses/{warehouseId}"
+        },
+        {
+          "method": "PATCH",
+          "route": "/v1/workspaces/{workspaceId}/warehouses/{warehouseId}"
+        },
+        {
+          "method": "DELETE",
+          "route": "/v1/workspaces/{workspaceId}/warehouses/{warehouseId}"
+        },
+        {
+          "method": "GET",
+          "route": "/v1/workspaces/{workspaceId}/warehouses/{warehouseId}/connectionString"
+        },
+        {
+          "method": "POST",
+          "route": "/v1/workspaces/{workspaceId}/warehouses/{warehouseId}/getDefinition"
+        },
+        {
+          "method": "GET",
+          "route": "/v1/workspaces/{workspaceId}/warehouses/{warehouseId}/restorePoints"
+        },
+        {
+          "method": "POST",
+          "route": "/v1/workspaces/{workspaceId}/warehouses/{warehouseId}/restorePoints"
+        },
+        {
+          "method": "GET",
+          "route": "/v1/workspaces/{workspaceId}/warehouses/{warehouseId}/restorePoints/{restorePointId}"
+        },
+        {
+          "method": "DELETE",
+          "route": "/v1/workspaces/{workspaceId}/warehouses/{warehouseId}/restorePoints/{restorePointId}"
+        },
+        {
+          "method": "PATCH",
+          "route": "/v1/workspaces/{workspaceId}/warehouses/{warehouseId}/restorePoints/{restorePointId}"
+        },
+        {
+          "method": "POST",
+          "route": "/v1/workspaces/{workspaceId}/warehouses/{warehouseId}/restorePoints/{restorePointId}/restore"
+        },
+        {
+          "method": "POST",
+          "route": "/v1/workspaces/{workspaceId}/warehouses/{warehouseId}/updateDefinition"
+        },
+        {
+          "method": "GET",
+          "route": "/v1/workspaces/{workspaceId}/warehouseSnapshots"
+        },
+        {
+          "method": "POST",
+          "route": "/v1/workspaces/{workspaceId}/warehouseSnapshots"
+        },
+        {
+          "method": "GET",
+          "route": "/v1/workspaces/{workspaceId}/warehouseSnapshots/{warehouseSnapshotId}"
+        },
+        {
+          "method": "PATCH",
+          "route": "/v1/workspaces/{workspaceId}/warehouseSnapshots/{warehouseSnapshotId}"
+        },
+        {
+          "method": "DELETE",
+          "route": "/v1/workspaces/{workspaceId}/warehouseSnapshots/{warehouseSnapshotId}"
+        }
+      ],
+      "surface": {
+        "source": "spec Microsoft Fabric Warehouse, WarehouseSnapshot and Core @ v1, v1, v1",
+        "provider_routes": 222,
+        "covered_routes": 30,
+        "coverage_pct": 13,
+        "missing_routes": [
+          {
+            "method": "GET",
+            "route": "/v1/capacities"
+          },
+          {
+            "method": "GET",
+            "route": "/v1/capacities/{capacityId}"
+          },
+          {
+            "method": "GET",
+            "route": "/v1/capacities/{capacityId}/overageConfiguration"
+          },
+          {
+            "method": "PATCH",
+            "route": "/v1/capacities/{capacityId}/overageConfiguration"
+          },
+          {
+            "method": "GET",
+            "route": "/v1/capacities/{capacityId}/surgeProtection"
+          },
+          {
+            "method": "PATCH",
+            "route": "/v1/capacities/{capacityId}/surgeProtection"
+          },
+          {
+            "method": "GET",
+            "route": "/v1/capacities/{capacityId}/surgeProtection/actorAutoDetectionRules"
+          },
+          {
+            "method": "POST",
+            "route": "/v1/capacities/{capacityId}/surgeProtection/actorAutoDetectionRules"
+          },
+          {
+            "method": "DELETE",
+            "route": "/v1/capacities/{capacityId}/surgeProtection/actorAutoDetectionRules/{actorAutoDetectionRuleId}"
+          },
+          {
+            "method": "GET",
+            "route": "/v1/capacities/{capacityId}/surgeProtection/actorAutoDetectionRules/{actorAutoDetectionRuleId}"
+          },
+          {
+            "method": "PATCH",
+            "route": "/v1/capacities/{capacityId}/surgeProtection/actorAutoDetectionRules/{actorAutoDetectionRuleId}"
+          },
+          {
+            "method": "GET",
+            "route": "/v1/capacities/{capacityId}/surgeProtection/blockedActors"
+          },
+          {
+            "method": "POST",
+            "route": "/v1/capacities/{capacityId}/surgeProtection/blockedActors"
+          },
+          {
+            "method": "DELETE",
+            "route": "/v1/capacities/{capacityId}/surgeProtection/blockedActors/{blockedActorId}"
+          },
+          {
+            "method": "GET",
+            "route": "/v1/capacities/{capacityId}/surgeProtection/blockedActors/{blockedActorId}"
+          },
+          {
+            "method": "PATCH",
+            "route": "/v1/capacities/{capacityId}/surgeProtection/blockedActors/{blockedActorId}"
+          },
+          {
+            "method": "GET",
+            "route": "/v1/capacities/{capacityId}/surgeProtection/missionCriticalActors"
+          },
+          {
+            "method": "POST",
+            "route": "/v1/capacities/{capacityId}/surgeProtection/missionCriticalActors"
+          },
+          {
+            "method": "DELETE",
+            "route": "/v1/capacities/{capacityId}/surgeProtection/missionCriticalActors/{missionCriticalActorId}"
+          },
+          {
+            "method": "GET",
+            "route": "/v1/capacities/{capacityId}/surgeProtection/missionCriticalActors/{missionCriticalActorId}"
+          },
+          {
+            "method": "POST",
+            "route": "/v1/catalog/search"
+          },
+          {
+            "method": "GET",
+            "route": "/v1/connections"
+          },
+          {
+            "method": "POST",
+            "route": "/v1/connections"
+          },
+          {
+            "method": "GET",
+            "route": "/v1/connections/supportedConnectionTypes"
+          },
+          {
+            "method": "DELETE",
+            "route": "/v1/connections/{connectionId}"
+          },
+          {
+            "method": "GET",
+            "route": "/v1/connections/{connectionId}"
+          },
+          {
+            "method": "PATCH",
+            "route": "/v1/connections/{connectionId}"
+          },
+          {
+            "method": "GET",
+            "route": "/v1/connections/{connectionId}/roleAssignments"
+          },
+          {
+            "method": "POST",
+            "route": "/v1/connections/{connectionId}/roleAssignments"
+          },
+          {
+            "method": "DELETE",
+            "route": "/v1/connections/{connectionId}/roleAssignments/{connectionRoleAssignmentId}"
+          },
+          {
+            "method": "GET",
+            "route": "/v1/connections/{connectionId}/roleAssignments/{connectionRoleAssignmentId}"
+          },
+          {
+            "method": "PATCH",
+            "route": "/v1/connections/{connectionId}/roleAssignments/{connectionRoleAssignmentId}"
+          },
+          {
+            "method": "POST",
+            "route": "/v1/connections/{connectionId}/testConnection"
+          },
+          {
+            "method": "GET",
+            "route": "/v1/deploymentPipelines"
+          },
+          {
+            "method": "POST",
+            "route": "/v1/deploymentPipelines"
+          },
+          {
+            "method": "DELETE",
+            "route": "/v1/deploymentPipelines/{deploymentPipelineId}"
+          },
+          {
+            "method": "GET",
+            "route": "/v1/deploymentPipelines/{deploymentPipelineId}"
+          },
+          {
+            "method": "PATCH",
+            "route": "/v1/deploymentPipelines/{deploymentPipelineId}"
+          },
+          {
+            "method": "POST",
+            "route": "/v1/deploymentPipelines/{deploymentPipelineId}/deploy"
+          },
+          {
+            "method": "GET",
+            "route": "/v1/deploymentPipelines/{deploymentPipelineId}/operations"
+          },
+          {
+            "method": "GET",
+            "route": "/v1/deploymentPipelines/{deploymentPipelineId}/operations/{operationId}"
+          },
+          {
+            "method": "GET",
+            "route": "/v1/deploymentPipelines/{deploymentPipelineId}/roleAssignments"
+          },
+          {
+            "method": "POST",
+            "route": "/v1/deploymentPipelines/{deploymentPipelineId}/roleAssignments"
+          },
+          {
+            "method": "DELETE",
+            "route": "/v1/deploymentPipelines/{deploymentPipelineId}/roleAssignments/{principalId}"
+          },
+          {
+            "method": "GET",
+            "route": "/v1/deploymentPipelines/{deploymentPipelineId}/stages"
+          },
+          {
+            "method": "GET",
+            "route": "/v1/deploymentPipelines/{deploymentPipelineId}/stages/{stageId}"
+          },
+          {
+            "method": "PATCH",
+            "route": "/v1/deploymentPipelines/{deploymentPipelineId}/stages/{stageId}"
+          },
+          {
+            "method": "POST",
+            "route": "/v1/deploymentPipelines/{deploymentPipelineId}/stages/{stageId}/assignWorkspace"
+          },
+          {
+            "method": "GET",
+            "route": "/v1/deploymentPipelines/{deploymentPipelineId}/stages/{stageId}/items"
+          },
+          {
+            "method": "POST",
+            "route": "/v1/deploymentPipelines/{deploymentPipelineId}/stages/{stageId}/unassignWorkspace"
+          },
+          {
+            "method": "GET",
+            "route": "/v1/domains"
+          },
+          {
+            "method": "GET",
+            "route": "/v1/domains/{domainId}"
+          },
+          {
+            "method": "GET",
+            "route": "/v1/externalDataShares/invitations/{invitationId}"
+          },
+          {
+            "method": "POST",
+            "route": "/v1/externalDataShares/invitations/{invitationId}/accept"
+          },
+          {
+            "method": "GET",
+            "route": "/v1/gateways"
+          },
+          {
+            "method": "POST",
+            "route": "/v1/gateways"
+          },
+          {
+            "method": "DELETE",
+            "route": "/v1/gateways/{gatewayId}"
+          },
+          {
+            "method": "GET",
+            "route": "/v1/gateways/{gatewayId}"
+          },
+          {
+            "method": "PATCH",
+            "route": "/v1/gateways/{gatewayId}"
+          },
+          {
+            "method": "POST",
+            "route": "/v1/gateways/{gatewayId}/checkStatus"
+          },
+          {
+            "method": "GET",
+            "route": "/v1/gateways/{gatewayId}/members"
+          },
+          {
+            "method": "DELETE",
+            "route": "/v1/gateways/{gatewayId}/members/{gatewayMemberId}"
+          },
+          {
+            "method": "PATCH",
+            "route": "/v1/gateways/{gatewayId}/members/{gatewayMemberId}"
+          },
+          {
+            "method": "POST",
+            "route": "/v1/gateways/{gatewayId}/members/{gatewayMemberId}/checkStatus"
+          },
+          {
+            "method": "POST",
+            "route": "/v1/gateways/{gatewayId}/restart"
+          },
+          {
+            "method": "GET",
+            "route": "/v1/gateways/{gatewayId}/roleAssignments"
+          },
+          {
+            "method": "POST",
+            "route": "/v1/gateways/{gatewayId}/roleAssignments"
+          },
+          {
+            "method": "DELETE",
+            "route": "/v1/gateways/{gatewayId}/roleAssignments/{gatewayRoleAssignmentId}"
+          },
+          {
+            "method": "GET",
+            "route": "/v1/gateways/{gatewayId}/roleAssignments/{gatewayRoleAssignmentId}"
+          },
+          {
+            "method": "PATCH",
+            "route": "/v1/gateways/{gatewayId}/roleAssignments/{gatewayRoleAssignmentId}"
+          },
+          {
+            "method": "POST",
+            "route": "/v1/gateways/{gatewayId}/shutdown"
+          },
+          {
+            "method": "POST",
+            "route": "/v1/microsoftIQ/amIInScope"
+          },
+          {
+            "method": "POST",
+            "route": "/v1/microsoftIQ/retrieve"
+          },
+          {
+            "method": "GET",
+            "route": "/v1/tags"
+          },
+          {
+            "method": "POST",
+            "route": "/v1/workspaces"
+          },
+          {
+            "method": "DELETE",
+            "route": "/v1/workspaces/{workspaceId}"
+          },
+          {
+            "method": "PATCH",
+            "route": "/v1/workspaces/{workspaceId}"
+          },
+          {
+            "method": "POST",
+            "route": "/v1/workspaces/{workspaceId}/applyTags"
+          },
+          {
+            "method": "POST",
+            "route": "/v1/workspaces/{workspaceId}/assignToCapacity"
+          },
+          {
+            "method": "POST",
+            "route": "/v1/workspaces/{workspaceId}/assignToDomain"
+          },
+          {
+            "method": "POST",
+            "route": "/v1/workspaces/{workspaceId}/deprovisionIdentity"
+          },
+          {
+            "method": "GET",
+            "route": "/v1/workspaces/{workspaceId}/encryption"
+          },
+          {
+            "method": "POST",
+            "route": "/v1/workspaces/{workspaceId}/encryption/assign"
+          },
+          {
+            "method": "POST",
+            "route": "/v1/workspaces/{workspaceId}/encryption/reset"
+          },
+          {
+            "method": "GET",
+            "route": "/v1/workspaces/{workspaceId}/folders"
+          },
+          {
+            "method": "POST",
+            "route": "/v1/workspaces/{workspaceId}/folders"
+          },
+          {
+            "method": "DELETE",
+            "route": "/v1/workspaces/{workspaceId}/folders/{folderId}"
+          },
+          {
+            "method": "GET",
+            "route": "/v1/workspaces/{workspaceId}/folders/{folderId}"
+          },
+          {
+            "method": "PATCH",
+            "route": "/v1/workspaces/{workspaceId}/folders/{folderId}"
+          },
+          {
+            "method": "POST",
+            "route": "/v1/workspaces/{workspaceId}/folders/{folderId}/move"
+          },
+          {
+            "method": "POST",
+            "route": "/v1/workspaces/{workspaceId}/git/commitToGit"
+          },
+          {
+            "method": "POST",
+            "route": "/v1/workspaces/{workspaceId}/git/connect"
+          },
+          {
+            "method": "GET",
+            "route": "/v1/workspaces/{workspaceId}/git/connection"
+          },
+          {
+            "method": "GET",
+            "route": "/v1/workspaces/{workspaceId}/git/connectionSettings"
+          },
+          {
+            "method": "PATCH",
+            "route": "/v1/workspaces/{workspaceId}/git/connectionSettings"
+          },
+          {
+            "method": "POST",
+            "route": "/v1/workspaces/{workspaceId}/git/disconnect"
+          },
+          {
+            "method": "POST",
+            "route": "/v1/workspaces/{workspaceId}/git/initializeConnection"
+          },
+          {
+            "method": "GET",
+            "route": "/v1/workspaces/{workspaceId}/git/myGitCredentials"
+          },
+          {
+            "method": "PATCH",
+            "route": "/v1/workspaces/{workspaceId}/git/myGitCredentials"
+          },
+          {
+            "method": "GET",
+            "route": "/v1/workspaces/{workspaceId}/git/status"
+          },
+          {
+            "method": "POST",
+            "route": "/v1/workspaces/{workspaceId}/git/updateFromGit"
+          },
+          {
+            "method": "GET",
+            "route": "/v1/workspaces/{workspaceId}/git/workspaceRelations"
+          },
+          {
+            "method": "POST",
+            "route": "/v1/workspaces/{workspaceId}/git/workspaceRelations"
+          },
+          {
+            "method": "DELETE",
+            "route": "/v1/workspaces/{workspaceId}/git/workspaceRelations/{workspaceRelationId}"
+          },
+          {
+            "method": "GET",
+            "route": "/v1/workspaces/{workspaceId}/items"
+          },
+          {
+            "method": "POST",
+            "route": "/v1/workspaces/{workspaceId}/items"
+          },
+          {
+            "method": "POST",
+            "route": "/v1/workspaces/{workspaceId}/items/bulkExportDefinitions"
+          },
+          {
+            "method": "POST",
+            "route": "/v1/workspaces/{workspaceId}/items/bulkImportDefinitions"
+          },
+          {
+            "method": "POST",
+            "route": "/v1/workspaces/{workspaceId}/items/bulkMove"
+          },
+          {
+            "method": "DELETE",
+            "route": "/v1/workspaces/{workspaceId}/items/{itemId}"
+          },
+          {
+            "method": "GET",
+            "route": "/v1/workspaces/{workspaceId}/items/{itemId}"
+          },
+          {
+            "method": "PATCH",
+            "route": "/v1/workspaces/{workspaceId}/items/{itemId}"
+          },
+          {
+            "method": "POST",
+            "route": "/v1/workspaces/{workspaceId}/items/{itemId}/applyTags"
+          },
+          {
+            "method": "GET",
+            "route": "/v1/workspaces/{workspaceId}/items/{itemId}/connections"
+          },
+          {
+            "method": "GET",
+            "route": "/v1/workspaces/{workspaceId}/items/{itemId}/dataAccessRoles"
+          },
+          {
+            "method": "POST",
+            "route": "/v1/workspaces/{workspaceId}/items/{itemId}/dataAccessRoles"
+          },
+          {
+            "method": "PUT",
+            "route": "/v1/workspaces/{workspaceId}/items/{itemId}/dataAccessRoles"
+          },
+          {
+            "method": "DELETE",
+            "route": "/v1/workspaces/{workspaceId}/items/{itemId}/dataAccessRoles/{roleName}"
+          },
+          {
+            "method": "GET",
+            "route": "/v1/workspaces/{workspaceId}/items/{itemId}/dataAccessRoles/{roleName}"
+          },
+          {
+            "method": "GET",
+            "route": "/v1/workspaces/{workspaceId}/items/{itemId}/externalDataShares"
+          },
+          {
+            "method": "POST",
+            "route": "/v1/workspaces/{workspaceId}/items/{itemId}/externalDataShares"
+          },
+          {
+            "method": "DELETE",
+            "route": "/v1/workspaces/{workspaceId}/items/{itemId}/externalDataShares/{externalDataShareId}"
+          },
+          {
+            "method": "GET",
+            "route": "/v1/workspaces/{workspaceId}/items/{itemId}/externalDataShares/{externalDataShareId}"
+          },
+          {
+            "method": "POST",
+            "route": "/v1/workspaces/{workspaceId}/items/{itemId}/externalDataShares/{externalDataShareId}/revoke"
+          },
+          {
+            "method": "POST",
+            "route": "/v1/workspaces/{workspaceId}/items/{itemId}/getDefinition"
+          },
+          {
+            "method": "POST",
+            "route": "/v1/workspaces/{workspaceId}/items/{itemId}/identities/default/assign?beta=true"
+          },
+          {
+            "method": "GET",
+            "route": "/v1/workspaces/{workspaceId}/items/{itemId}/jobs/instances"
+          },
+          {
+            "method": "GET",
+            "route": "/v1/workspaces/{workspaceId}/items/{itemId}/jobs/instances/{jobInstanceId}"
+          },
+          {
+            "method": "POST",
+            "route": "/v1/workspaces/{workspaceId}/items/{itemId}/jobs/instances/{jobInstanceId}/cancel"
+          },
+          {
+            "method": "POST",
+            "route": "/v1/workspaces/{workspaceId}/items/{itemId}/jobs/{jobType}/instances"
+          },
+          {
+            "method": "GET",
+            "route": "/v1/workspaces/{workspaceId}/items/{itemId}/jobs/{jobType}/schedules"
+          },
+          {
+            "method": "POST",
+            "route": "/v1/workspaces/{workspaceId}/items/{itemId}/jobs/{jobType}/schedules"
+          },
+          {
+            "method": "DELETE",
+            "route": "/v1/workspaces/{workspaceId}/items/{itemId}/jobs/{jobType}/schedules/{scheduleId}"
+          },
+          {
+            "method": "GET",
+            "route": "/v1/workspaces/{workspaceId}/items/{itemId}/jobs/{jobType}/schedules/{scheduleId}"
+          },
+          {
+            "method": "PATCH",
+            "route": "/v1/workspaces/{workspaceId}/items/{itemId}/jobs/{jobType}/schedules/{scheduleId}"
+          },
+          {
+            "method": "PATCH",
+            "route": "/v1/workspaces/{workspaceId}/items/{itemId}/logicalId"
+          },
+          {
+            "method": "POST",
+            "route": "/v1/workspaces/{workspaceId}/items/{itemId}/move"
+          },
+          {
+            "method": "GET",
+            "route": "/v1/workspaces/{workspaceId}/items/{itemId}/principalDataAccessRecords"
+          },
+          {
+            "method": "GET",
+            "route": "/v1/workspaces/{workspaceId}/items/{itemId}/relations/downstream?beta=true"
+          },
+          {
+            "method": "GET",
+            "route": "/v1/workspaces/{workspaceId}/items/{itemId}/relations/upstream?beta=true"
+          },
+          {
+            "method": "GET",
+            "route": "/v1/workspaces/{workspaceId}/items/{itemId}/shortcuts"
+          },
+          {
+            "method": "POST",
+            "route": "/v1/workspaces/{workspaceId}/items/{itemId}/shortcuts"
+          },
+          {
+            "method": "POST",
+            "route": "/v1/workspaces/{workspaceId}/items/{itemId}/shortcuts/bulkCreate"
+          },
+          {
+            "method": "DELETE",
+            "route": "/v1/workspaces/{workspaceId}/items/{itemId}/shortcuts/{shortcutPath}/{shortcutName}"
+          },
+          {
+            "method": "GET",
+            "route": "/v1/workspaces/{workspaceId}/items/{itemId}/shortcuts/{shortcutPath}/{shortcutName}"
+          },
+          {
+            "method": "POST",
+            "route": "/v1/workspaces/{workspaceId}/items/{itemId}/unapplyTags"
+          },
+          {
+            "method": "POST",
+            "route": "/v1/workspaces/{workspaceId}/items/{itemId}/updateDefinition"
+          },
+          {
+            "method": "GET",
+            "route": "/v1/workspaces/{workspaceId}/managedPrivateEndpoints"
+          },
+          {
+            "method": "POST",
+            "route": "/v1/workspaces/{workspaceId}/managedPrivateEndpoints"
+          },
+          {
+            "method": "DELETE",
+            "route": "/v1/workspaces/{workspaceId}/managedPrivateEndpoints/{managedPrivateEndpointId}"
+          },
+          {
+            "method": "GET",
+            "route": "/v1/workspaces/{workspaceId}/managedPrivateEndpoints/{managedPrivateEndpointId}"
+          },
+          {
+            "method": "GET",
+            "route": "/v1/workspaces/{workspaceId}/networking/communicationPolicy"
+          },
+          {
+            "method": "PUT",
+            "route": "/v1/workspaces/{workspaceId}/networking/communicationPolicy"
+          },
+          {
+            "method": "GET",
+            "route": "/v1/workspaces/{workspaceId}/networking/communicationPolicy/inbound/azureResources"
+          },
+          {
+            "method": "PUT",
+            "route": "/v1/workspaces/{workspaceId}/networking/communicationPolicy/inbound/azureResources"
+          },
+          {
+            "method": "GET",
+            "route": "/v1/workspaces/{workspaceId}/networking/communicationPolicy/inbound/externalDataShares"
+          },
+          {
+            "method": "PUT",
+            "route": "/v1/workspaces/{workspaceId}/networking/communicationPolicy/inbound/externalDataShares"
+          },
+          {
+            "method": "GET",
+            "route": "/v1/workspaces/{workspaceId}/networking/communicationPolicy/inbound/firewall"
+          },
+          {
+            "method": "PUT",
+            "route": "/v1/workspaces/{workspaceId}/networking/communicationPolicy/inbound/firewall"
+          },
+          {
+            "method": "GET",
+            "route": "/v1/workspaces/{workspaceId}/networking/communicationPolicy/outbound/connections"
+          },
+          {
+            "method": "PUT",
+            "route": "/v1/workspaces/{workspaceId}/networking/communicationPolicy/outbound/connections"
+          },
+          {
+            "method": "GET",
+            "route": "/v1/workspaces/{workspaceId}/networking/communicationPolicy/outbound/gateways"
+          },
+          {
+            "method": "PUT",
+            "route": "/v1/workspaces/{workspaceId}/networking/communicationPolicy/outbound/gateways"
+          },
+          {
+            "method": "GET",
+            "route": "/v1/workspaces/{workspaceId}/networking/communicationPolicy/outbound/git"
+          },
+          {
+            "method": "PUT",
+            "route": "/v1/workspaces/{workspaceId}/networking/communicationPolicy/outbound/git"
+          },
+          {
+            "method": "GET",
+            "route": "/v1/workspaces/{workspaceId}/networking/communicationPolicy/outbound/ipFirewallRules"
+          },
+          {
+            "method": "POST",
+            "route": "/v1/workspaces/{workspaceId}/networking/communicationPolicy/outbound/ipFirewallRules"
+          },
+          {
+            "method": "POST",
+            "route": "/v1/workspaces/{workspaceId}/networking/communicationPolicy/outbound/ipFirewallRules/bulkCreate"
+          },
+          {
+            "method": "DELETE",
+            "route": "/v1/workspaces/{workspaceId}/networking/communicationPolicy/outbound/ipFirewallRules/{ipFirewallRuleId}"
+          },
+          {
+            "method": "GET",
+            "route": "/v1/workspaces/{workspaceId}/networking/communicationPolicy/outbound/ipFirewallRules/{ipFirewallRuleId}"
+          },
+          {
+            "method": "PATCH",
+            "route": "/v1/workspaces/{workspaceId}/networking/communicationPolicy/outbound/ipFirewallRules/{ipFirewallRuleId}"
+          },
+          {
+            "method": "POST",
+            "route": "/v1/workspaces/{workspaceId}/onelake/lifecycle/exportPolicy"
+          },
+          {
+            "method": "POST",
+            "route": "/v1/workspaces/{workspaceId}/onelake/lifecycle/importPolicy"
+          },
+          {
+            "method": "POST",
+            "route": "/v1/workspaces/{workspaceId}/onelake/resetShortcutCache"
+          },
+          {
+            "method": "GET",
+            "route": "/v1/workspaces/{workspaceId}/onelake/settings"
+          },
+          {
+            "method": "POST",
+            "route": "/v1/workspaces/{workspaceId}/onelake/settings/modifyAccessTimeTracking"
+          },
+          {
+            "method": "POST",
+            "route": "/v1/workspaces/{workspaceId}/onelake/settings/modifyDefaultTier"
+          },
+          {
+            "method": "POST",
+            "route": "/v1/workspaces/{workspaceId}/onelake/settings/modifyDiagnostics"
+          },
+          {
+            "method": "POST",
+            "route": "/v1/workspaces/{workspaceId}/onelake/settings/modifyFileSoftDelete"
+          },
+          {
+            "method": "POST",
+            "route": "/v1/workspaces/{workspaceId}/onelake/settings/modifyImmutabilityPolicy"
+          },
+          {
+            "method": "POST",
+            "route": "/v1/workspaces/{workspaceId}/provisionIdentity"
+          },
+          {
+            "method": "GET",
+            "route": "/v1/workspaces/{workspaceId}/recoverableItems"
+          },
+          {
+            "method": "DELETE",
+            "route": "/v1/workspaces/{workspaceId}/recoverableItems/{itemId}"
+          },
+          {
+            "method": "POST",
+            "route": "/v1/workspaces/{workspaceId}/recoverableItems/{itemId}/recover"
+          },
+          {
+            "method": "GET",
+            "route": "/v1/workspaces/{workspaceId}/roleAssignments"
+          },
+          {
+            "method": "POST",
+            "route": "/v1/workspaces/{workspaceId}/roleAssignments"
+          },
+          {
+            "method": "DELETE",
+            "route": "/v1/workspaces/{workspaceId}/roleAssignments/{workspaceRoleAssignmentId}"
+          },
+          {
+            "method": "GET",
+            "route": "/v1/workspaces/{workspaceId}/roleAssignments/{workspaceRoleAssignmentId}"
+          },
+          {
+            "method": "PATCH",
+            "route": "/v1/workspaces/{workspaceId}/roleAssignments/{workspaceRoleAssignmentId}"
+          },
+          {
+            "method": "POST",
+            "route": "/v1/workspaces/{workspaceId}/unapplyTags"
+          },
+          {
+            "method": "POST",
+            "route": "/v1/workspaces/{workspaceId}/unassignFromCapacity"
+          },
+          {
+            "method": "POST",
+            "route": "/v1/workspaces/{workspaceId}/unassignFromDomain"
+          }
+        ],
+        "derived": true
+      },
+      "derived_behaviors": [
+        {
+          "method": "GET",
+          "route": "/v1/operations/{operationId}",
+          "tags": [
+            "params",
+            "stateful",
+            "clock"
+          ]
+        },
+        {
+          "method": "GET",
+          "route": "/v1/operations/{operationId}/result",
+          "tags": [
+            "params",
+            "stateful",
+            "clock"
+          ]
+        },
+        {
+          "method": "GET",
+          "route": "/v1/workspaces",
+          "tags": [
+            "query",
+            "params",
+            "stateful",
+            "paginate"
+          ]
+        },
+        {
+          "method": "GET",
+          "route": "/v1/workspaces/{workspaceId}",
+          "tags": [
+            "query",
+            "params",
+            "stateful",
+            "paginate"
+          ]
+        },
+        {
+          "method": "GET",
+          "route": "/v1/workspaces/{workspaceId}/warehouses",
+          "tags": [
+            "body",
+            "query",
+            "params",
+            "stateful",
+            "paginate",
+            "clock"
+          ]
+        },
+        {
+          "method": "POST",
+          "route": "/v1/workspaces/{workspaceId}/warehouses",
+          "tags": [
+            "body",
+            "query",
+            "params",
+            "stateful",
+            "paginate",
+            "clock"
+          ]
+        },
+        {
+          "method": "GET",
+          "route": "/v1/workspaces/{workspaceId}/warehouses/settings",
+          "tags": [
+            "body",
+            "params",
+            "stateful"
+          ]
+        },
+        {
+          "method": "POST",
+          "route": "/v1/workspaces/{workspaceId}/warehouses/settings/setConnectionMode",
+          "tags": [
+            "body",
+            "params",
+            "stateful"
+          ]
+        },
+        {
+          "method": "GET",
+          "route": "/v1/workspaces/{workspaceId}/warehouses/sqlPoolsConfiguration",
+          "tags": [
+            "body",
+            "params",
+            "stateful"
+          ]
+        },
+        {
+          "method": "PATCH",
+          "route": "/v1/workspaces/{workspaceId}/warehouses/sqlPoolsConfiguration",
+          "tags": [
+            "body",
+            "params",
+            "stateful"
+          ]
+        },
+        {
+          "method": "PATCH",
+          "route": "/v1/workspaces/{workspaceId}/warehouses/{itemId}/settings/sqlAudit",
+          "tags": [
+            "body",
+            "params",
+            "stateful"
+          ]
+        },
+        {
+          "method": "GET",
+          "route": "/v1/workspaces/{workspaceId}/warehouses/{itemId}/settings/sqlAudit",
+          "tags": [
+            "body",
+            "params",
+            "stateful"
+          ]
+        },
+        {
+          "method": "POST",
+          "route": "/v1/workspaces/{workspaceId}/warehouses/{itemId}/settings/sqlAudit/setAuditActionsAndGroups",
+          "tags": [
+            "body",
+            "params",
+            "stateful"
+          ]
+        },
+        {
+          "method": "GET",
+          "route": "/v1/workspaces/{workspaceId}/warehouses/{warehouseId}",
+          "tags": [
+            "body",
+            "query",
+            "params",
+            "stateful",
+            "paginate",
+            "clock"
+          ]
+        },
+        {
+          "method": "PATCH",
+          "route": "/v1/workspaces/{workspaceId}/warehouses/{warehouseId}",
+          "tags": [
+            "body",
+            "query",
+            "params",
+            "stateful",
+            "paginate",
+            "clock"
+          ]
+        },
+        {
+          "method": "DELETE",
+          "route": "/v1/workspaces/{workspaceId}/warehouses/{warehouseId}",
+          "tags": [
+            "body",
+            "query",
+            "params",
+            "stateful",
+            "paginate",
+            "clock"
+          ]
+        },
+        {
+          "method": "GET",
+          "route": "/v1/workspaces/{workspaceId}/warehouses/{warehouseId}/connectionString",
+          "tags": [
+            "query",
+            "params",
+            "stateful"
+          ]
+        },
+        {
+          "method": "POST",
+          "route": "/v1/workspaces/{workspaceId}/warehouses/{warehouseId}/getDefinition",
+          "tags": [
+            "body",
+            "query",
+            "params",
+            "stateful",
+            "clock"
+          ]
+        },
+        {
+          "method": "GET",
+          "route": "/v1/workspaces/{workspaceId}/warehouses/{warehouseId}/restorePoints",
+          "tags": [
+            "body",
+            "query",
+            "params",
+            "stateful",
+            "paginate",
+            "clock"
+          ]
+        },
+        {
+          "method": "POST",
+          "route": "/v1/workspaces/{workspaceId}/warehouses/{warehouseId}/restorePoints",
+          "tags": [
+            "body",
+            "query",
+            "params",
+            "stateful",
+            "paginate",
+            "clock"
+          ]
+        },
+        {
+          "method": "GET",
+          "route": "/v1/workspaces/{workspaceId}/warehouses/{warehouseId}/restorePoints/{restorePointId}",
+          "tags": [
+            "body",
+            "query",
+            "params",
+            "stateful",
+            "paginate",
+            "clock"
+          ]
+        },
+        {
+          "method": "DELETE",
+          "route": "/v1/workspaces/{workspaceId}/warehouses/{warehouseId}/restorePoints/{restorePointId}",
+          "tags": [
+            "body",
+            "query",
+            "params",
+            "stateful",
+            "paginate",
+            "clock"
+          ]
+        },
+        {
+          "method": "PATCH",
+          "route": "/v1/workspaces/{workspaceId}/warehouses/{warehouseId}/restorePoints/{restorePointId}",
+          "tags": [
+            "body",
+            "query",
+            "params",
+            "stateful",
+            "paginate",
+            "clock"
+          ]
+        },
+        {
+          "method": "POST",
+          "route": "/v1/workspaces/{workspaceId}/warehouses/{warehouseId}/restorePoints/{restorePointId}/restore",
+          "tags": [
+            "body",
+            "query",
+            "params",
+            "stateful",
+            "paginate",
+            "clock"
+          ]
+        },
+        {
+          "method": "POST",
+          "route": "/v1/workspaces/{workspaceId}/warehouses/{warehouseId}/updateDefinition",
+          "tags": [
+            "body",
+            "query",
+            "params",
+            "stateful",
+            "clock"
+          ]
+        },
+        {
+          "method": "GET",
+          "route": "/v1/workspaces/{workspaceId}/warehouseSnapshots",
+          "tags": [
+            "body",
+            "query",
+            "params",
+            "stateful",
+            "paginate",
+            "clock"
+          ]
+        },
+        {
+          "method": "POST",
+          "route": "/v1/workspaces/{workspaceId}/warehouseSnapshots",
+          "tags": [
+            "body",
+            "query",
+            "params",
+            "stateful",
+            "paginate",
+            "clock"
+          ]
+        },
+        {
+          "method": "GET",
+          "route": "/v1/workspaces/{workspaceId}/warehouseSnapshots/{warehouseSnapshotId}",
+          "tags": [
+            "body",
+            "query",
+            "params",
+            "stateful",
+            "paginate",
+            "clock"
+          ]
+        },
+        {
+          "method": "PATCH",
+          "route": "/v1/workspaces/{workspaceId}/warehouseSnapshots/{warehouseSnapshotId}",
+          "tags": [
+            "body",
+            "query",
+            "params",
+            "stateful",
+            "paginate",
+            "clock"
+          ]
+        },
+        {
+          "method": "DELETE",
+          "route": "/v1/workspaces/{workspaceId}/warehouseSnapshots/{warehouseSnapshotId}",
+          "tags": [
+            "body",
+            "query",
+            "params",
+            "stateful",
+            "paginate",
             "clock"
           ]
         }

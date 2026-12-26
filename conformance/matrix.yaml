@@ -410,7 +410,7 @@ adapters:
       - "No groups, members, or memberOf endpoints (/v1.0/groups)"
       - "No directory roles, role assignments, or organization endpoints"
       - "No B2B invitations (POST /invitations) or guest users"
-      - "No client-credentials or device-code token grant support"
+      - "No device-code grant. Tenant client credentials support only SQL and Fabric REST .default scopes."
       - "No signInLogs, audit logs, or user activities"
   erc4337-style:
     deviations:
@@ -708,6 +708,13 @@ adapters:
       - "No custom objects API (/rest/v1/customobjects)"
       - "No asset APIs (emails, forms, landing pages, files) under /rest/asset/v1"
       - "No lead delete (POST /rest/v1/leads/delete.json) or campaign schedule"
+  microsoft-fabric-style:
+    deviations:
+      - "One synthetic workspace. Bearer presence is checked without validating tenant permissions or token audience."
+      - "Connection strings are placeholders. The async profile simulates polling without running background jobs."
+    missing:
+      - "No SQL endpoint, TDS, OneLake data, actual provisioning or query execution."
+      - "Core operations outside workspace discovery and operation polling are out of scope."
   microsoft-graph-style:
     deviations:
       - "Webhook validationToken handshake not enforced; subscription accepted immediately"

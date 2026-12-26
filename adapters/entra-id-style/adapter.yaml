@@ -29,6 +29,20 @@ endpoints:
     method: GET
     handler: scripts/oauth.star#on_jwks
 
+  # --- Tenant-specific Microsoft identity platform v2.0 ---
+  - route: /{tenant}/v2.0/.well-known/openid-configuration
+    method: GET
+    handler: scripts/oauth.star#on_discovery
+  - route: /{tenant}/oauth2/v2.0/authorize
+    method: GET
+    handler: scripts/oauth.star#on_authorize
+  - route: /{tenant}/oauth2/v2.0/token
+    method: POST
+    handler: scripts/oauth.star#on_token
+  - route: /{tenant}/discovery/v2.0/keys
+    method: GET
+    handler: scripts/oauth.star#on_jwks
+
   # A newly created synthetic user has no profile photo.
   - route: /v1.0/me/photos/{size}/$value
     method: GET
