@@ -27,11 +27,11 @@ against any adapter today, so this matrix says nothing about how such an SDK wou
 behave. A `—` in that column means *no client is driven* — which is not the
 same as *no client existing*.
 
-**Version annotations.** A version with no annotation is an exact `go.mod` entry, so a run reproduces from it. *(floor)* marks a declared *minimum* — the npm caret range in `package.json` — so the version actually exercised may be higher than the one printed. Prefer a pinned version when you need to reproduce a run exactly.
+**Version annotations.** A version with no annotation is an exact dependency, so a run reproduces from it. *(floor)* marks a declared *minimum* — the npm caret range in `package.json` — so the version actually exercised may be higher than the one printed. Prefer a pinned version when you need to reproduce a run exactly.
 
-**101 adapters** — 2 SDK+VM, 34 SDK-only, 61 VM-only, 4 boot-tier.
+**101 adapters** — 4 SDK+VM, 34 SDK-only, 59 VM-only, 4 boot-tier.
 
-**45 adapters carry derived provider-surface coverage**: their real-API route totals come from the route tables embedded in the pinned official SDKs (Google Discovery docs inside `google-api-go-client`; generated tables inside the Node clients) or from official specs vendored under `conformance/surfaces/` (refreshed by `just surfaces-fetch`) — mechanical and network-free at generation time. For those rows the derived not-implemented list supplements the curated Missing column; adapters without one have no trustworthy machine-readable surface and stay fully curated.
+**46 adapters carry derived provider-surface coverage**: their real-API route totals come from the route tables embedded in the pinned official SDKs (Google Discovery docs inside `google-api-go-client`; generated tables inside the Node clients) or from official specs vendored under `conformance/surfaces/` (refreshed by `just surfaces-fetch`) — mechanical and network-free at generation time. For those rows the derived not-implemented list supplements the curated Missing column; adapters without one have no trustworthy machine-readable surface and stay fully curated.
 
 Behavior columns come in two kinds: **verified** (an official SDK was driven against the adapter and the check passed — the Behaviors counts in the matrix above) and **derived** (static analysis of the handler scripts — every adapter's *Derived behavior tags* block below says what the code does, not that a client confirmed it).
 
@@ -40,7 +40,7 @@ Behavior columns come in two kinds: **verified** (an official SDK was driven aga
 | [adyen-style](adapters/adyen-style/) | Adyen Checkout + Notification API `v68` | 14 | VM | — | — | [4](#adyen-style) | [8](#adyen-style) |
 | [anaplan-style](adapters/anaplan-style/) | Anaplan API `2.0` | 18 | VM | — | — | [4](#anaplan-style) | [5](#anaplan-style) |
 | [apple-apns-style](adapters/apple-apns-style/) | Apple Push Notification service (APNs) `v2` | 2 | VM | — | — | [4](#apple-apns-style) | [3](#apple-apns-style) |
-| [apple-appstore-server-style](adapters/apple-appstore-server-style/) | App Store Server API `v1/v2` | 9 | VM | — | — | [2](#apple-appstore-server-style) | [3](#apple-appstore-server-style) |
+| [apple-appstore-server-style](adapters/apple-appstore-server-style/) | App Store Server API `v1/v2` | 15 | SDK + VM | app-store-server-library @ 4.0.0 | 1 | [2](#apple-appstore-server-style) | [3](#apple-appstore-server-style) |
 | [apple-appstoreconnect-style](adapters/apple-appstoreconnect-style/) | App Store Connect API `v3` | 15 | VM | — | — | [7](#apple-appstoreconnect-style) | [7](#apple-appstoreconnect-style) |
 | [apple-music-style](adapters/apple-music-style/) | Apple Music API `1.0` | 18 | VM | — | — | [5](#apple-music-style) | [5](#apple-music-style) |
 | [apple-searchads-style](adapters/apple-searchads-style/) | Apple Search Ads API `v4` | 12 | VM | — | — | [4](#apple-searchads-style) | [5](#apple-searchads-style) |
@@ -82,7 +82,7 @@ Behavior columns come in two kinds: **verified** (an official SDK was driven aga
 | [google-admin-style](adapters/google-admin-style/) | Google Admin SDK Directory API `directory_v1` | 13 | SDK | google-api-go-client @ v0.299.0 | 8 | [4](#google-admin-style) | [4](#google-admin-style) |
 | [google-cloudtasks-style](adapters/google-cloudtasks-style/) | Google Cloud Tasks API `v2` | 16 | boot | — | — | [7](#google-cloudtasks-style) | [7](#google-cloudtasks-style) |
 | [google-iam-style](adapters/google-iam-style/) | Google Cloud IAM API + Service Accounts `v1` | 10 | SDK | google-api-go-client @ v0.299.0 | 7 | [4](#google-iam-style) | [2](#google-iam-style) |
-| [google-play-publisher-style](adapters/google-play-publisher-style/) | Google Play Android Developer API `v3` | 10 | VM | — | — | [2](#google-play-publisher-style) | [3](#google-play-publisher-style) |
+| [google-play-publisher-style](adapters/google-play-publisher-style/) | Google Play Android Developer API `v3` | 14 | SDK + VM | google-api-go-client @ v0.299.0 | 2 | [2](#google-play-publisher-style) | [3](#google-play-publisher-style) |
 | [google-style](adapters/google-style/) | Google OAuth2 API `v2` | 6 | SDK | x/oauth2 @ v0.37.0<br>google-api-go-client/idtoken @ v0.299.0 | 7 | [2](#google-style) | [2](#google-style) |
 | [gsearchconsole-style](adapters/gsearchconsole-style/) | Google Search Console API `v1` | 11 | SDK | google-api-go-client @ v0.299.0 | 7 | [2](#gsearchconsole-style) | [4](#gsearchconsole-style) |
 | [gsheets-style](adapters/gsheets-style/) | Google Sheets API `v4` | 10 | SDK | google-api-go-client @ v0.299.0 | 8 | [4](#gsheets-style) | [3](#gsheets-style) |
@@ -151,6 +151,12 @@ sections in `conformance/node/tests/*.test.ts`).
 
 - models.list with current Anthropic bearer authentication
 - Messages SDK consumes stream events into a final message
+
+### app-store-server-library @ 4.0.0
+
+**apple-appstore-server-style**
+
+- Verify signed transaction and renewal after extending the paid period
 
 ### atproto @ 0.20.41 (floor)
 
@@ -348,6 +354,11 @@ sections in `conformance/node/tests/*.test.ts`).
 - Users.Delete then Get -> decoded googleapi 404
 - Groups.Insert + Members.Insert + Members.List round-trip
 - Groups.List UserKey returns only the groups holding that member
+
+**google-play-publisher-style**
+
+- JWT grant and consumption read back through ProductPurchaseV2
+- Preview deferral and reconcile prorated revocation via Orders.Batchget
 
 **google-iam-style**
 
@@ -660,6 +671,9 @@ Named by their `// =====` section markers.
 - Recover a missed reversal from history and verify outer and nested signed data
 - Legacy sandbox fallback and signed consumable refund remain separate
 - Consumable reversals preserve the owner and each refund has a distinct delivery
+- Multi-group status and signed history survive pagination and incremental updates
+- Failed sandbox delivery is visible in both test status and notification history
+- Renewal extensions sign both views, deduplicate retries and enforce the annual limit
 
 **apple-appstoreconnect-style**
 
@@ -1094,6 +1108,10 @@ Named by their `// =====` section markers.
 - Canceled pending replacement points to the still active token
 - Refund with and without revocation affects the void feed differently
 - Each product settles independently and partial voids preserve other lines
+- Previewing a deferral leaves both items untouched and stale writes fail
+- Acknowledgement deadlines refund completed sales and preserve pending ones
+- Installment cancellation collects committed payments before expiry
+- A pending refund review is scoped to the order and never grants a refund by itself
 
 **helius-style**
 
@@ -2074,7 +2092,7 @@ behavior notes live in each adapter's README.
 
 ### apple-appstore-server-style
 
-**Covered** — 9 routes
+**Covered** — 15 routes
 
 <details><summary>Routes</summary>
 
@@ -2089,19 +2107,25 @@ behavior notes live in each adapter's README.
 | GET | `/inApps/v2/refund/lookup/{id}` |
 | POST | `/inApps/v1/notifications/history` |
 | PUT | `/inApps/v2/transactions/consumption/{id}` |
+| POST | `/inApps/v1/notifications/test` |
+| GET | `/inApps/v1/notifications/test/{token}` |
+| PUT | `/_stunt/delivery` |
+| PUT | `/inApps/v1/subscriptions/extend/{original}` |
+| POST | `/inApps/v1/subscriptions/extend/mass` |
+| GET | `/inApps/v1/subscriptions/extend/mass/{product}/{request}` |
 
 </details>
 
 **Missing** (2)
 
-- No live checkout, production trust, automatic delivery, or renewal scheduling
-- No order lookup, renewal extensions, mass operations, or test notification API
+- No device checkout, production trust, order lookup or App Store billing scheduler
+- No Family Sharing propagation, hosted delivery or customer email
 
 **Deviations** (3)
 
 - Local fixture control installs one sandbox customer and disposable trust chain
-- Offline signed snapshots, numeric pagination and limited status filtering
-- Legacy verification uses a fixed synthetic receipt and a separate sandbox path
+- Signed sandbox snapshots, local cursors and one-customer mass extensions completed inline
+- Synthetic legacy receipt and separate sandbox path. Queue delivery requires the local sender
 
 <details><summary>Derived behavior tags (static — from scripts/*.star, not SDK-verified)</summary>
 
@@ -2109,11 +2133,17 @@ behavior notes live in each adapter's README.
 - `POST` `/verifyReceipt` — body, stateful
 - `POST` `/sandbox/verifyReceipt` — body, stateful
 - `GET` `/inApps/v1/transactions/{id}` — params, auth, stateful, errors, clock
-- `GET` `/inApps/v2/history/{id}` — query, params, auth, stateful, errors, clock
-- `GET` `/inApps/v1/subscriptions/{id}` — query, params, auth, stateful, errors, clock
-- `GET` `/inApps/v2/refund/lookup/{id}` — query, params, auth, stateful, errors, clock
+- `GET` `/inApps/v2/history/{id}` — body, query, params, auth, stateful, errors, clock
+- `GET` `/inApps/v1/subscriptions/{id}` — params, auth, stateful, errors, clock
+- `GET` `/inApps/v2/refund/lookup/{id}` — body, query, params, auth, stateful, errors, clock
 - `POST` `/inApps/v1/notifications/history` — body, query, params, auth, stateful, errors, clock
 - `PUT` `/inApps/v2/transactions/consumption/{id}` — body, params, auth, stateful, errors, clock
+- `POST` `/inApps/v1/notifications/test` — params, auth, stateful, errors, clock
+- `GET` `/inApps/v1/notifications/test/{token}` — params, auth, stateful, errors, clock
+- `PUT` `/_stunt/delivery` — body, auth, stateful, errors, clock
+- `PUT` `/inApps/v1/subscriptions/extend/{original}` — body, params, auth, stateful, errors, clock
+- `POST` `/inApps/v1/subscriptions/extend/mass` — body, params, auth, stateful, errors, clock
+- `GET` `/inApps/v1/subscriptions/extend/mass/{product}/{request}` — params, auth, stateful, errors, clock
 
 </details>
 
@@ -5358,7 +5388,7 @@ behavior notes live in each adapter's README.
 
 ### google-play-publisher-style
 
-**Covered** — 10 routes
+**Covered** — 14 routes
 
 <details><summary>Routes</summary>
 
@@ -5374,32 +5404,99 @@ behavior notes live in each adapter's README.
 | GET | `/androidpublisher/v3/applications/{package}/purchases/voidedpurchases` |
 | GET | `/androidpublisher/v3/applications/{package}/orders/{order}` |
 | POST | `/androidpublisher/v3/applications/{package}/orders/{action}` |
+| GET | `/androidpublisher/v3/applications/{package}/orders:batchGet` |
+| GET | `/androidpublisher/v3/applications/{package}/purchases/products/{sku}/tokens/{token}` |
+| PUT | `/_stunt/{package}/advance` |
+| PUT | `/_stunt/{package}/delivery` |
+
+</details>
+
+**Provider surface** — derived from sdk google-api-go-client @ v0.299.0: 145 real routes · 16 covered · 11% · 126 not implemented
+
+<details><summary>not implemented (126)</summary>
+
+- `POST` `/androidpublisher/v3/applications/internalappsharing/{packageName}/artifacts/apk`
+- `POST` `/androidpublisher/v3/applications/internalappsharing/{packageName}/artifacts/bundle`
+- `POST` `/androidpublisher/v3/applications/{applicationsId}/externalTransactions`
+- `GET` `/androidpublisher/v3/applications/{applicationsId}/externalTransactions/{externalTransactionsId}`
+- `POST` `/androidpublisher/v3/applications/{applicationsId}/externalTransactions/{externalTransactionsId}:refund`
+- `GET` `/androidpublisher/v3/applications/{applicationsId}/tracks/{tracksId}/releases`
+- `POST` `/androidpublisher/v3/applications/{name}/appSigning:enrollApp`
+- `POST` `/androidpublisher/v3/applications/{name}/appSigning:rotateAppSigningKey`
+- `GET` `/androidpublisher/v3/applications/{packageName}/appRecoveries`
+- `POST` `/androidpublisher/v3/applications/{packageName}/appRecoveries`
+- `POST` `/androidpublisher/v3/applications/{packageName}/appRecoveries/{appRecoveryId}:addTargeting`
+- `POST` `/androidpublisher/v3/applications/{packageName}/appRecoveries/{appRecoveryId}:cancel`
+- `POST` `/androidpublisher/v3/applications/{packageName}/appRecoveries/{appRecoveryId}:deploy`
+- `POST` `/androidpublisher/v3/applications/{packageName}/dataSafety`
+- `GET` `/androidpublisher/v3/applications/{packageName}/deviceTierConfigs`
+- `POST` `/androidpublisher/v3/applications/{packageName}/deviceTierConfigs`
+- `GET` `/androidpublisher/v3/applications/{packageName}/deviceTierConfigs/{deviceTierConfigId}`
+- `POST` `/androidpublisher/v3/applications/{packageName}/edits`
+- `DELETE` `/androidpublisher/v3/applications/{packageName}/edits/{editId}`
+- `GET` `/androidpublisher/v3/applications/{packageName}/edits/{editId}`
+- `GET` `/androidpublisher/v3/applications/{packageName}/edits/{editId}/apks`
+- `POST` `/androidpublisher/v3/applications/{packageName}/edits/{editId}/apks`
+- `POST` `/androidpublisher/v3/applications/{packageName}/edits/{editId}/apks/externallyHosted`
+- `POST` `/androidpublisher/v3/applications/{packageName}/edits/{editId}/apks/{apkVersionCode}/deobfuscationFiles/{deobfuscationFileType}`
+- `GET` `/androidpublisher/v3/applications/{packageName}/edits/{editId}/apks/{apkVersionCode}/expansionFiles/{expansionFileType}`
+- `PATCH` `/androidpublisher/v3/applications/{packageName}/edits/{editId}/apks/{apkVersionCode}/expansionFiles/{expansionFileType}`
+- `POST` `/androidpublisher/v3/applications/{packageName}/edits/{editId}/apks/{apkVersionCode}/expansionFiles/{expansionFileType}`
+- `PUT` `/androidpublisher/v3/applications/{packageName}/edits/{editId}/apks/{apkVersionCode}/expansionFiles/{expansionFileType}`
+- `GET` `/androidpublisher/v3/applications/{packageName}/edits/{editId}/bundles`
+- `POST` `/androidpublisher/v3/applications/{packageName}/edits/{editId}/bundles`
+- `GET` `/androidpublisher/v3/applications/{packageName}/edits/{editId}/countryAvailability/{track}`
+- `GET` `/androidpublisher/v3/applications/{packageName}/edits/{editId}/details`
+- `PATCH` `/androidpublisher/v3/applications/{packageName}/edits/{editId}/details`
+- `PUT` `/androidpublisher/v3/applications/{packageName}/edits/{editId}/details`
+- `DELETE` `/androidpublisher/v3/applications/{packageName}/edits/{editId}/listings`
+- `GET` `/androidpublisher/v3/applications/{packageName}/edits/{editId}/listings`
+- `DELETE` `/androidpublisher/v3/applications/{packageName}/edits/{editId}/listings/{language}`
+- `GET` `/androidpublisher/v3/applications/{packageName}/edits/{editId}/listings/{language}`
+- `PATCH` `/androidpublisher/v3/applications/{packageName}/edits/{editId}/listings/{language}`
+- `PUT` `/androidpublisher/v3/applications/{packageName}/edits/{editId}/listings/{language}`
+- `POST` `/androidpublisher/v3/applications/{packageName}/edits/{editId}/listings/{language}/{imageType}`
+- `GET` `/androidpublisher/v3/applications/{packageName}/edits/{editId}/testers/{track}`
+- `PATCH` `/androidpublisher/v3/applications/{packageName}/edits/{editId}/testers/{track}`
+- `PUT` `/androidpublisher/v3/applications/{packageName}/edits/{editId}/testers/{track}`
+- `GET` `/androidpublisher/v3/applications/{packageName}/edits/{editId}/tracks`
+- `POST` `/androidpublisher/v3/applications/{packageName}/edits/{editId}/tracks`
+- `GET` `/androidpublisher/v3/applications/{packageName}/edits/{editId}/tracks/{track}`
+- `PATCH` `/androidpublisher/v3/applications/{packageName}/edits/{editId}/tracks/{track}`
+- `PUT` `/androidpublisher/v3/applications/{packageName}/edits/{editId}/tracks/{track}`
+- `POST` `/androidpublisher/v3/applications/{packageName}/edits/{editId}:commit`
+… and 76 more
+
 
 </details>
 
 **Missing** (2)
 
-- No checkout, catalog administration, deferral, or prorated subscription refunds
-- No hosted Pub/Sub, chargeback review, or financial reporting
+- No device checkout, catalog administration, funds movement or financial reporting
+- No hosted Pub/Sub, chargeback decisions or provider-specific tester acceleration
 
 **Deviations** (3)
 
-- Local fixture control installs one test package and synthetic OAuth public key
-- Synthetic multi-line purchases, simplified order states and local void cursors
-- Manual RTDN replay and explicit snapshots replace automatic billing timers
+- Synthetic OAuth principals and package snapshots with distinct product IDs per token
+- Fixed USD prices, zero tax, 30-day renewal periods and request-driven billing time
+- Local void cursors, representative error reasons and a loopback RTDN sender
 
 <details><summary>Derived behavior tags (static — from scripts/*.star, not SDK-verified)</summary>
 
-- `PUT` `/_stunt/{package}` — body, params, stateful
+- `PUT` `/_stunt/{package}` — body, params, stateful, clock
 - `POST` `/token` — body, stateful, errors, clock
-- `GET` `/androidpublisher/v3/applications/{package}/purchases/productsv2/tokens/{token}` — params, stateful
-- `GET` `/androidpublisher/v3/applications/{package}/purchases/subscriptionsv2/tokens/{token}` — params, stateful
-- `POST` `/androidpublisher/v3/applications/{package}/purchases/products/{sku}/tokens/{action}` — params, stateful
-- `POST` `/androidpublisher/v3/applications/{package}/purchases/subscriptions/{sku}/tokens/{action}` — params, stateful
+- `GET` `/androidpublisher/v3/applications/{package}/purchases/productsv2/tokens/{token}` — params, stateful, clock
+- `GET` `/androidpublisher/v3/applications/{package}/purchases/subscriptionsv2/tokens/{token}` — params, stateful, clock
+- `POST` `/androidpublisher/v3/applications/{package}/purchases/products/{sku}/tokens/{action}` — params, stateful, clock
+- `POST` `/androidpublisher/v3/applications/{package}/purchases/subscriptions/{sku}/tokens/{action}` — params, stateful, clock
 - `POST` `/androidpublisher/v3/applications/{package}/purchases/subscriptionsv2/tokens/{action}` — body, params, stateful, clock
 - `GET` `/androidpublisher/v3/applications/{package}/purchases/voidedpurchases` — query, params, stateful, clock
-- `GET` `/androidpublisher/v3/applications/{package}/orders/{order}` — params, stateful
-- `POST` `/androidpublisher/v3/applications/{package}/orders/{action}` — query, params, stateful, clock
+- `GET` `/androidpublisher/v3/applications/{package}/orders/{order}` — params, stateful, clock
+- `POST` `/androidpublisher/v3/applications/{package}/orders/{action}` — body, query, params, stateful, clock
+- `GET` `/androidpublisher/v3/applications/{package}/orders:batchGet` — params, stateful, clock
+- `GET` `/androidpublisher/v3/applications/{package}/purchases/products/{sku}/tokens/{token}` — params, stateful, clock
+- `PUT` `/_stunt/{package}/advance` — body, params, stateful, clock
+- `PUT` `/_stunt/{package}/delivery` — body, params, stateful
 
 </details>
 
