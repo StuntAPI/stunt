@@ -1,0 +1,124 @@
+package adapters_test
+
+import (
+	"bytes"
+	"crypto/ecdsa"
+	"crypto/sha256"
+	"crypto/x509"
+	"encoding/base64"
+	"encoding/json"
+	"fmt"
+	"math/big"
+	"strings"
+	"testing"
+	"time"
+)
+
+// Verify with the generated root pinned out of band, never one taken from x5c.
+func (s *stores) verify(jws string) object {
+	parts := strings.Split(jws, ".")
+	decode := func(text string) []byte {
+		v, err := base64.RawURLEncoding.DecodeString(text)
+		if err != nil {
+			s.t.Fatal(err)
+		}
+		return v
+	}
+	var header struct{ X5C []string }
+	if err := json.Unmarshal(decode(parts[0]), &header); err != nil {
+		s.t.Fatal(err)
+	}
+	chain := []*x509.Certificate{}
+	for _, text := range header.X5C {
+		der, err := base64.StdEncoding.DecodeString(text)
+		if err != nil {
+			s.t.Fatal(err)
+		}
+		c, err := x509.ParseCertificate(der)
+		if err != nil {
+			s.t.Fatal(err)
+		}
+		chain = append(chain, c)
+	}
+	if len(chain) != 3 || !bytes.Equal(chain[2].Raw, []byte(s.file("apple-root.der"))) {
+		s.t.Fatal("wrong test chain")
+	}
+	roots, inter := x509.NewCertPool(), x509.NewCertPool()
+	roots.AddCert(chain[2])
+	inter.AddCert(chain[1])
+	if _, err := chain[0].Verify(x509.VerifyOptions{Roots: roots, Intermediates: inter}); err != nil {
+		s.t.Fatal(err)
+	}
+	digest := sha256.Sum256([]byte(parts[0] + "." + parts[1]))
+	sig := decode(parts[2])
+	if len(sig) != 64 || !ecdsa.Verify(chain[0].PublicKey.(*ecdsa.PublicKey), digest[:], new(big.Int).SetBytes(sig[:32]), new(big.Int).SetBytes(sig[32:])) {
+		s.t.Fatal("invalid JWS")
+	}
+	var claims object
+	if err := json.Unmarshal(decode(parts[1]), &claims); err != nil {
+		s.t.Fatal(err)
+	}
+	return claims
+}
+
+// ===== Bad JWT, unknown transaction and rate limiting remain distinct =====
+func TestAppleMissedNotification(t *testing.T) {
+	s := start(t)
+	s.seed("apple-refund")
+	jwt := s.file("apple.jwt")
+	base := s.base["apple"] + "/inApps/"
+	s.call("GET", base+"v1/transactions/1002", jwt+"broken", "", 401)
+	s.call("GET", base+"v1/transactions/404", jwt, "", 404)
+	if err := s.server.SetServiceProfile("apple", "store-throttled"); err != nil {
+		t.Fatal(err)
+	}
+	s.call("GET", base+"v1/transactions/1002", jwt, "", 429)
+	if err := s.server.SetServiceProfile("apple", ""); err != nil {
+		t.Fatal(err)
+	}
+	get := func(path string) object { return s.call("GET", base+path, jwt, "", 200) }
+	refunds := get("v2/refund/lookup/1001")["signedTransactions"].([]any)
+	if len(refunds) != 1 || s.verify(refunds[0].(string))["revocationDate"] == nil {
+		t.Fatal("missing refund")
+	}
+	// ===== Recover a missed reversal from history and verify outer and nested signed data =====
+	s.seed("apple-reversed")
+	now := time.Now()
+	body := fmt.Sprintf(`{"startDate":%d,"endDate":%d}`, now.Add(-time.Hour).UnixMilli(), now.UnixMilli())
+	records := s.call("POST", base+"v1/notifications/history", jwt, body, 200)["notificationHistory"].([]any)
+	event := s.verify(records[len(records)-1].(object)["signedPayload"].(string))
+	data := event["data"].(object)
+	current := get("v1/transactions/1002")["signedTransactionInfo"].(string)
+	tx := s.verify(current)
+	renewal := s.verify(data["signedRenewalInfo"].(string))
+	if event["notificationType"] != "REFUND_REVERSED" || data["signedTransactionInfo"] != current || tx["revocationDate"] != nil || tx["originalTransactionId"] != renewal["originalTransactionId"] {
+		t.Fatal("reversal diverged from current transaction")
+	}
+	if len(get("v2/history/1001")["signedTransactions"].([]any)) != 2 {
+		t.Fatal("renewal not found from original ID")
+	}
+	s.call("PUT", base+"v2/transactions/consumption/1002", jwt, `{"customerConsented":false}`, 400)
+}
+
+// ===== Legacy sandbox fallback and signed consumable refund remain separate =====
+func TestAppleConsumable(t *testing.T) {
+	s := start(t)
+	s.seed("apple-coins")
+	base := s.base["apple"]
+	receipt := `{"receipt-data":"c3R1bnQ=","password":"local"}`
+	if s.call("POST", base+"/verifyReceipt", "", receipt, 200)["status"] != float64(21007) {
+		t.Fatal("expected sandbox fallback")
+	}
+	if s.call("POST", base+"/sandbox/verifyReceipt", "", receipt, 200)["receipt"].(object)["bundle_id"] != app {
+		t.Fatal("unexpected legacy app")
+	}
+	token := s.file("apple.jwt")
+	path := base + "/inApps/v1/transactions/2002"
+	if s.verify(s.call("GET", path, token, "", 200)["signedTransactionInfo"].(string))["type"] != "Consumable" {
+		t.Fatal("missing purchase")
+	}
+	s.seed("apple-coins-refund")
+	if s.verify(s.call("GET", path, token, "", 200)["signedTransactionInfo"].(string))["revocationDate"] == nil {
+		t.Fatal("missing revocation")
+	}
+}

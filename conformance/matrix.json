@@ -1,11 +1,11 @@
 {
   "summary": {
-    "adapters": 99,
+    "adapters": 101,
     "checks": 254,
     "tiers": {
       "sdk_and_vm": 2,
       "sdk_only": 34,
-      "vm_only": 59,
+      "vm_only": 61,
       "boot": 4
     },
     "sdk_languages": [
@@ -789,6 +789,170 @@
             "params",
             "auth",
             "stateful",
+            "clock"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "apple-appstore-server-style",
+      "display_name": "App Store Server API-style simulator (unofficial)",
+      "adapter_version": "0.1.0",
+      "real_hosts": [],
+      "api_name": "App Store Server API",
+      "api_version": "v1/v2",
+      "routes": 9,
+      "verification": "VM",
+      "sdks": [],
+      "behaviors": [],
+      "vm_behaviors": [
+        "Bad JWT, unknown transaction and rate limiting remain distinct",
+        "Recover a missed reversal from history and verify outer and nested signed data",
+        "Legacy sandbox fallback and signed consumable refund remain separate"
+      ],
+      "missing": [
+        "No live checkout, production trust, automatic delivery, or renewal scheduling",
+        "No order lookup, renewal extensions, mass operations, or test notification API"
+      ],
+      "deviations": [
+        "Local fixture control installs one sandbox customer and disposable trust chain",
+        "Offline signed snapshots, numeric pagination, limited filters and consent checks",
+        "Legacy verification uses a fixed synthetic receipt and a separate sandbox path"
+      ],
+      "covered": [
+        {
+          "method": "PUT",
+          "route": "/_stunt/store"
+        },
+        {
+          "method": "POST",
+          "route": "/verifyReceipt"
+        },
+        {
+          "method": "POST",
+          "route": "/sandbox/verifyReceipt"
+        },
+        {
+          "method": "GET",
+          "route": "/inApps/v1/transactions/{id}"
+        },
+        {
+          "method": "GET",
+          "route": "/inApps/v2/history/{id}"
+        },
+        {
+          "method": "GET",
+          "route": "/inApps/v1/subscriptions/{id}"
+        },
+        {
+          "method": "GET",
+          "route": "/inApps/v2/refund/lookup/{id}"
+        },
+        {
+          "method": "POST",
+          "route": "/inApps/v1/notifications/history"
+        },
+        {
+          "method": "PUT",
+          "route": "/inApps/v2/transactions/consumption/{id}"
+        }
+      ],
+      "derived_behaviors": [
+        {
+          "method": "PUT",
+          "route": "/_stunt/store",
+          "tags": [
+            "body",
+            "auth",
+            "stateful",
+            "errors"
+          ]
+        },
+        {
+          "method": "POST",
+          "route": "/verifyReceipt",
+          "tags": [
+            "body",
+            "stateful"
+          ]
+        },
+        {
+          "method": "POST",
+          "route": "/sandbox/verifyReceipt",
+          "tags": [
+            "body",
+            "stateful"
+          ]
+        },
+        {
+          "method": "GET",
+          "route": "/inApps/v1/transactions/{id}",
+          "tags": [
+            "params",
+            "auth",
+            "stateful",
+            "errors",
+            "clock"
+          ]
+        },
+        {
+          "method": "GET",
+          "route": "/inApps/v2/history/{id}",
+          "tags": [
+            "query",
+            "params",
+            "auth",
+            "stateful",
+            "errors",
+            "clock"
+          ]
+        },
+        {
+          "method": "GET",
+          "route": "/inApps/v1/subscriptions/{id}",
+          "tags": [
+            "query",
+            "params",
+            "auth",
+            "stateful",
+            "errors",
+            "clock"
+          ]
+        },
+        {
+          "method": "GET",
+          "route": "/inApps/v2/refund/lookup/{id}",
+          "tags": [
+            "query",
+            "params",
+            "auth",
+            "stateful",
+            "errors",
+            "clock"
+          ]
+        },
+        {
+          "method": "POST",
+          "route": "/inApps/v1/notifications/history",
+          "tags": [
+            "body",
+            "query",
+            "params",
+            "auth",
+            "stateful",
+            "errors",
+            "clock"
+          ]
+        },
+        {
+          "method": "PUT",
+          "route": "/inApps/v2/transactions/consumption/{id}",
+          "tags": [
+            "body",
+            "params",
+            "auth",
+            "stateful",
+            "errors",
             "clock"
           ]
         }
@@ -109374,6 +109538,167 @@
             "auth",
             "stateful",
             "errors",
+            "clock"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "google-play-publisher-style",
+      "display_name": "Google Play Android Developer API-style simulator (unofficial)",
+      "adapter_version": "0.1.0",
+      "real_hosts": [],
+      "api_name": "Google Play Android Developer API",
+      "api_version": "v3",
+      "routes": 10,
+      "verification": "VM",
+      "sdks": [],
+      "behaviors": [],
+      "vm_behaviors": [
+        "Pending payments cannot be consumed. A lost consume response survives restart",
+        "Partial and final voids retain distinct quantities across pages",
+        "Cancellation keeps paid line dates. Revocation expires access",
+        "Canceled pending replacement points to the still active token",
+        "Refund with and without revocation affects the void feed differently"
+      ],
+      "missing": [
+        "No checkout, catalog administration, deferral, or prorated subscription refunds",
+        "No hosted Pub/Sub, chargeback review, or financial reporting"
+      ],
+      "deviations": [
+        "Local fixture control installs one test package and synthetic OAuth public key",
+        "One product line per token, simplified order states, numeric void pagination",
+        "Manual RTDN replay and explicit snapshots replace automatic billing timers"
+      ],
+      "covered": [
+        {
+          "method": "PUT",
+          "route": "/_stunt/{package}"
+        },
+        {
+          "method": "POST",
+          "route": "/token"
+        },
+        {
+          "method": "GET",
+          "route": "/androidpublisher/v3/applications/{package}/purchases/productsv2/tokens/{token}"
+        },
+        {
+          "method": "GET",
+          "route": "/androidpublisher/v3/applications/{package}/purchases/subscriptionsv2/tokens/{token}"
+        },
+        {
+          "method": "POST",
+          "route": "/androidpublisher/v3/applications/{package}/purchases/products/{sku}/tokens/{action}"
+        },
+        {
+          "method": "POST",
+          "route": "/androidpublisher/v3/applications/{package}/purchases/subscriptions/{sku}/tokens/{action}"
+        },
+        {
+          "method": "POST",
+          "route": "/androidpublisher/v3/applications/{package}/purchases/subscriptionsv2/tokens/{action}"
+        },
+        {
+          "method": "GET",
+          "route": "/androidpublisher/v3/applications/{package}/purchases/voidedpurchases"
+        },
+        {
+          "method": "GET",
+          "route": "/androidpublisher/v3/applications/{package}/orders/{order}"
+        },
+        {
+          "method": "POST",
+          "route": "/androidpublisher/v3/applications/{package}/orders/{action}"
+        }
+      ],
+      "derived_behaviors": [
+        {
+          "method": "PUT",
+          "route": "/_stunt/{package}",
+          "tags": [
+            "body",
+            "params",
+            "stateful"
+          ]
+        },
+        {
+          "method": "POST",
+          "route": "/token",
+          "tags": [
+            "body",
+            "stateful",
+            "errors",
+            "clock"
+          ]
+        },
+        {
+          "method": "GET",
+          "route": "/androidpublisher/v3/applications/{package}/purchases/productsv2/tokens/{token}",
+          "tags": [
+            "params",
+            "stateful"
+          ]
+        },
+        {
+          "method": "GET",
+          "route": "/androidpublisher/v3/applications/{package}/purchases/subscriptionsv2/tokens/{token}",
+          "tags": [
+            "params",
+            "stateful"
+          ]
+        },
+        {
+          "method": "POST",
+          "route": "/androidpublisher/v3/applications/{package}/purchases/products/{sku}/tokens/{action}",
+          "tags": [
+            "params",
+            "stateful"
+          ]
+        },
+        {
+          "method": "POST",
+          "route": "/androidpublisher/v3/applications/{package}/purchases/subscriptions/{sku}/tokens/{action}",
+          "tags": [
+            "params",
+            "stateful"
+          ]
+        },
+        {
+          "method": "POST",
+          "route": "/androidpublisher/v3/applications/{package}/purchases/subscriptionsv2/tokens/{action}",
+          "tags": [
+            "body",
+            "params",
+            "stateful",
+            "clock"
+          ]
+        },
+        {
+          "method": "GET",
+          "route": "/androidpublisher/v3/applications/{package}/purchases/voidedpurchases",
+          "tags": [
+            "query",
+            "params",
+            "stateful",
+            "clock"
+          ]
+        },
+        {
+          "method": "GET",
+          "route": "/androidpublisher/v3/applications/{package}/orders/{order}",
+          "tags": [
+            "params",
+            "stateful"
+          ]
+        },
+        {
+          "method": "POST",
+          "route": "/androidpublisher/v3/applications/{package}/orders/{action}",
+          "tags": [
+            "query",
+            "params",
+            "stateful",
             "clock"
           ]
         }

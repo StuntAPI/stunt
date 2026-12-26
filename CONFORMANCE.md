@@ -29,7 +29,7 @@ same as *no client existing*.
 
 **Version annotations.** A version with no annotation is an exact `go.mod` entry, so a run reproduces from it. *(floor)* marks a declared *minimum* — the npm caret range in `package.json` — so the version actually exercised may be higher than the one printed. Prefer a pinned version when you need to reproduce a run exactly.
 
-**99 adapters** — 2 SDK+VM, 34 SDK-only, 59 VM-only, 4 boot-tier.
+**101 adapters** — 2 SDK+VM, 34 SDK-only, 61 VM-only, 4 boot-tier.
 
 **45 adapters carry derived provider-surface coverage**: their real-API route totals come from the route tables embedded in the pinned official SDKs (Google Discovery docs inside `google-api-go-client`; generated tables inside the Node clients) or from official specs vendored under `conformance/surfaces/` (refreshed by `just surfaces-fetch`) — mechanical and network-free at generation time. For those rows the derived not-implemented list supplements the curated Missing column; adapters without one have no trustworthy machine-readable surface and stay fully curated.
 
@@ -40,6 +40,7 @@ Behavior columns come in two kinds: **verified** (an official SDK was driven aga
 | [adyen-style](adapters/adyen-style/) | Adyen Checkout + Notification API `v68` | 14 | VM | — | — | [4](#adyen-style) | [8](#adyen-style) |
 | [anaplan-style](adapters/anaplan-style/) | Anaplan API `2.0` | 18 | VM | — | — | [4](#anaplan-style) | [5](#anaplan-style) |
 | [apple-apns-style](adapters/apple-apns-style/) | Apple Push Notification service (APNs) `v2` | 2 | VM | — | — | [4](#apple-apns-style) | [3](#apple-apns-style) |
+| [apple-appstore-server-style](adapters/apple-appstore-server-style/) | App Store Server API `v1/v2` | 9 | VM | — | — | [2](#apple-appstore-server-style) | [3](#apple-appstore-server-style) |
 | [apple-appstoreconnect-style](adapters/apple-appstoreconnect-style/) | App Store Connect API `v3` | 15 | VM | — | — | [7](#apple-appstoreconnect-style) | [7](#apple-appstoreconnect-style) |
 | [apple-music-style](adapters/apple-music-style/) | Apple Music API `1.0` | 18 | VM | — | — | [5](#apple-music-style) | [5](#apple-music-style) |
 | [apple-searchads-style](adapters/apple-searchads-style/) | Apple Search Ads API `v4` | 12 | VM | — | — | [4](#apple-searchads-style) | [5](#apple-searchads-style) |
@@ -81,6 +82,7 @@ Behavior columns come in two kinds: **verified** (an official SDK was driven aga
 | [google-admin-style](adapters/google-admin-style/) | Google Admin SDK Directory API `directory_v1` | 13 | SDK | google-api-go-client @ v0.299.0 | 8 | [4](#google-admin-style) | [4](#google-admin-style) |
 | [google-cloudtasks-style](adapters/google-cloudtasks-style/) | Google Cloud Tasks API `v2` | 16 | boot | — | — | [7](#google-cloudtasks-style) | [7](#google-cloudtasks-style) |
 | [google-iam-style](adapters/google-iam-style/) | Google Cloud IAM API + Service Accounts `v1` | 10 | SDK | google-api-go-client @ v0.299.0 | 7 | [4](#google-iam-style) | [2](#google-iam-style) |
+| [google-play-publisher-style](adapters/google-play-publisher-style/) | Google Play Android Developer API `v3` | 10 | VM | — | — | [2](#google-play-publisher-style) | [3](#google-play-publisher-style) |
 | [google-style](adapters/google-style/) | Google OAuth2 API `v2` | 6 | SDK | x/oauth2 @ v0.37.0<br>google-api-go-client/idtoken @ v0.299.0 | 7 | [2](#google-style) | [2](#google-style) |
 | [gsearchconsole-style](adapters/gsearchconsole-style/) | Google Search Console API `v1` | 11 | SDK | google-api-go-client @ v0.299.0 | 7 | [2](#gsearchconsole-style) | [4](#gsearchconsole-style) |
 | [gsheets-style](adapters/gsheets-style/) | Google Sheets API `v4` | 10 | SDK | google-api-go-client @ v0.299.0 | 8 | [4](#gsheets-style) | [3](#gsheets-style) |
@@ -652,6 +654,12 @@ Named by their `// =====` section markers.
 - empty aps payloads are 400 payloadempty
 - sent notifications are retrievable per device
 
+**apple-appstore-server-style**
+
+- Bad JWT, unknown transaction and rate limiting remain distinct
+- Recover a missed reversal from history and verify outer and nested signed data
+- Legacy sandbox fallback and signed consumable refund remain separate
+
 **apple-appstoreconnect-style**
 
 - a rejected credential answers Apple's 401 errors array, not a bare status
@@ -1076,6 +1084,14 @@ Named by their `// =====` section markers.
 - topic and condition sends fan out to the subscribed tokens
 - unsubscribing shrinks the fanout and a bare subscribe is a 400
 - the stored message list is project-scoped
+
+**google-play-publisher-style**
+
+- Pending payments cannot be consumed. A lost consume response survives restart
+- Partial and final voids retain distinct quantities across pages
+- Cancellation keeps paid line dates. Revocation expires access
+- Canceled pending replacement points to the still active token
+- Refund with and without revocation affects the void feed differently
 
 **helius-style**
 
@@ -2051,6 +2067,51 @@ behavior notes live in each adapter's README.
 
 - `POST` `/3/device/{deviceToken}` — body, params, auth, stateful, errors, clock
 - `GET` `/3/device/{deviceToken}/notifications` — params, auth, stateful, clock
+
+</details>
+
+### apple-appstore-server-style
+
+**Covered** — 9 routes
+
+<details><summary>Routes</summary>
+
+| Method | Route |
+|---|---|
+| PUT | `/_stunt/store` |
+| POST | `/verifyReceipt` |
+| POST | `/sandbox/verifyReceipt` |
+| GET | `/inApps/v1/transactions/{id}` |
+| GET | `/inApps/v2/history/{id}` |
+| GET | `/inApps/v1/subscriptions/{id}` |
+| GET | `/inApps/v2/refund/lookup/{id}` |
+| POST | `/inApps/v1/notifications/history` |
+| PUT | `/inApps/v2/transactions/consumption/{id}` |
+
+</details>
+
+**Missing** (2)
+
+- No live checkout, production trust, automatic delivery, or renewal scheduling
+- No order lookup, renewal extensions, mass operations, or test notification API
+
+**Deviations** (3)
+
+- Local fixture control installs one sandbox customer and disposable trust chain
+- Offline signed snapshots, numeric pagination, limited filters and consent checks
+- Legacy verification uses a fixed synthetic receipt and a separate sandbox path
+
+<details><summary>Derived behavior tags (static — from scripts/*.star, not SDK-verified)</summary>
+
+- `PUT` `/_stunt/store` — body, auth, stateful, errors
+- `POST` `/verifyReceipt` — body, stateful
+- `POST` `/sandbox/verifyReceipt` — body, stateful
+- `GET` `/inApps/v1/transactions/{id}` — params, auth, stateful, errors, clock
+- `GET` `/inApps/v2/history/{id}` — query, params, auth, stateful, errors, clock
+- `GET` `/inApps/v1/subscriptions/{id}` — query, params, auth, stateful, errors, clock
+- `GET` `/inApps/v2/refund/lookup/{id}` — query, params, auth, stateful, errors, clock
+- `POST` `/inApps/v1/notifications/history` — body, query, params, auth, stateful, errors, clock
+- `PUT` `/inApps/v2/transactions/consumption/{id}` — body, params, auth, stateful, errors, clock
 
 </details>
 
@@ -5290,6 +5351,53 @@ behavior notes live in each adapter's README.
 - `POST` `/v1/projects/{project}/serviceAccounts/{sa_verb}` — body, params, auth, stateful, errors, clock
 - `POST` `/v1/roles:queryGrantableRoles` — body, auth, stateful, errors, clock
 - `POST` `/v1/projects/{project}/roles:queryGrantableRoles` — body, auth, stateful, errors, clock
+
+</details>
+
+### google-play-publisher-style
+
+**Covered** — 10 routes
+
+<details><summary>Routes</summary>
+
+| Method | Route |
+|---|---|
+| PUT | `/_stunt/{package}` |
+| POST | `/token` |
+| GET | `/androidpublisher/v3/applications/{package}/purchases/productsv2/tokens/{token}` |
+| GET | `/androidpublisher/v3/applications/{package}/purchases/subscriptionsv2/tokens/{token}` |
+| POST | `/androidpublisher/v3/applications/{package}/purchases/products/{sku}/tokens/{action}` |
+| POST | `/androidpublisher/v3/applications/{package}/purchases/subscriptions/{sku}/tokens/{action}` |
+| POST | `/androidpublisher/v3/applications/{package}/purchases/subscriptionsv2/tokens/{action}` |
+| GET | `/androidpublisher/v3/applications/{package}/purchases/voidedpurchases` |
+| GET | `/androidpublisher/v3/applications/{package}/orders/{order}` |
+| POST | `/androidpublisher/v3/applications/{package}/orders/{action}` |
+
+</details>
+
+**Missing** (2)
+
+- No checkout, catalog administration, deferral, or prorated subscription refunds
+- No hosted Pub/Sub, chargeback review, or financial reporting
+
+**Deviations** (3)
+
+- Local fixture control installs one test package and synthetic OAuth public key
+- One product line per token, simplified order states, numeric void pagination
+- Manual RTDN replay and explicit snapshots replace automatic billing timers
+
+<details><summary>Derived behavior tags (static — from scripts/*.star, not SDK-verified)</summary>
+
+- `PUT` `/_stunt/{package}` — body, params, stateful
+- `POST` `/token` — body, stateful, errors, clock
+- `GET` `/androidpublisher/v3/applications/{package}/purchases/productsv2/tokens/{token}` — params, stateful
+- `GET` `/androidpublisher/v3/applications/{package}/purchases/subscriptionsv2/tokens/{token}` — params, stateful
+- `POST` `/androidpublisher/v3/applications/{package}/purchases/products/{sku}/tokens/{action}` — params, stateful
+- `POST` `/androidpublisher/v3/applications/{package}/purchases/subscriptions/{sku}/tokens/{action}` — params, stateful
+- `POST` `/androidpublisher/v3/applications/{package}/purchases/subscriptionsv2/tokens/{action}` — body, params, stateful, clock
+- `GET` `/androidpublisher/v3/applications/{package}/purchases/voidedpurchases` — query, params, stateful, clock
+- `GET` `/androidpublisher/v3/applications/{package}/orders/{order}` — params, stateful
+- `POST` `/androidpublisher/v3/applications/{package}/orders/{action}` — query, params, stateful, clock
 
 </details>
 

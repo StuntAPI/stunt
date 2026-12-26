@@ -1,0 +1,46 @@
+id: apple-appstore-server-style
+name: "App Store Server API-style simulator (unofficial)"
+version: "0.1.0"
+api:
+  name: "App Store Server API"
+  version: "v1/v2"
+endpoints:
+  - route: /_stunt/store
+    method: PUT
+    handler: scripts/store.star#seed
+  - route: /verifyReceipt
+    method: POST
+    handler: scripts/store.star#legacy
+  - route: /sandbox/verifyReceipt
+    method: POST
+    handler: scripts/store.star#legacy
+  - route: /inApps/v1/transactions/{id}
+    method: GET
+    handler: scripts/store.star#transaction
+  - route: /inApps/v2/history/{id}
+    method: GET
+    handler: scripts/store.star#history
+  - route: /inApps/v1/subscriptions/{id}
+    method: GET
+    handler: scripts/store.star#status
+  - route: /inApps/v2/refund/lookup/{id}
+    method: GET
+    handler: scripts/store.star#refunds
+  - route: /inApps/v1/notifications/history
+    method: POST
+    handler: scripts/store.star#notifications
+  - route: /inApps/v2/transactions/consumption/{id}
+    method: PUT
+    handler: scripts/store.star#consumption
+profiles:
+  store-unavailable: "Return a temporary server error before processing an authenticated store operation"
+  store-throttled: "Return HTTP 429 with a retry time in Unix milliseconds"
+identity:
+  token_scheme: bearer
+rules:
+  - name: catchall-404
+    match: { path: "/**" }
+    respond:
+      status: 404
+      body:
+        inline: {message: "Unknown store route"}

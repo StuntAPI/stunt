@@ -1,0 +1,172 @@
+package fixtures
+
+import (
+	"fmt"
+	"time"
+)
+
+func (f *fixtures) apple() {
+	key := ecKey()
+	public := f.client("apple-client", key)
+	jwt := signed(key, object{
+		"alg": "ES256",
+		"typ": "JWT",
+		"kid": "local",
+	}, object{
+		"iss": "local",
+		"bid": app,
+		"aud": "appstoreconnect-v1",
+		"iat": f.now.Unix(),
+		"exp": f.now.Add(time.Hour).Unix(),
+	})
+	f.write("apple.jwt", []byte(jwt))
+	sign := f.appleSigner()
+	coins := object{
+		"environment": "Sandbox", "bundleId": app, "appAccountToken": f.owner,
+		"productId": "coins", "transactionId": "2002", "originalTransactionId": "2002",
+		"type": "Consumable", "inAppOwnershipType": "PURCHASED", "quantity": 1,
+		"purchaseDate": f.now.Add(-time.Minute).UnixMilli(), "signedDate": f.now.UnixMilli(),
+	}
+	for _, name := range []string{"coins", "coins-refund"} {
+		if name == "coins-refund" {
+			coins["revocationDate"] = f.now.UnixMilli()
+			coins["revocationReason"] = 1
+		}
+		info := sign(coins)
+		f.write("apple-"+name+".jws", []byte(info))
+		events := []object{}
+		if name == "coins-refund" {
+			payload := sign(object{
+				"notificationType": "REFUND", "notificationUUID": "00000000-0000-4000-8000-000000000006",
+				"version": "2.0", "signedDate": f.now.UnixMilli(), "data": object{
+					"bundleId":              app,
+					"environment":           "Sandbox",
+					"signedTransactionInfo": info,
+				},
+			})
+			f.save("apple-coins-refund-push", object{"signedPayload": payload})
+			events = append(events, object{
+				"signedPayload": payload,
+				"sendAttempts": []object{
+					{"attemptDate": f.now.UnixMilli(), "sendAttemptResult": "SUCCESS"},
+				},
+			})
+		}
+		f.save("apple-"+name, object{
+			"clientKey":   public,
+			"bundleId":    app,
+			"environment": "Sandbox",
+			"transactions": object{
+				"2002": object{
+					"signedTransactionInfo": info,
+					"refunded":              name == "coins-refund",
+				},
+			},
+			"events": events,
+			"latest": object{},
+		})
+	}
+	var events []object
+	history := map[string]object{}
+	for i, phase := range []struct {
+		name, event, subtype string
+		status               int
+	}{
+		{"purchase", "SUBSCRIBED", "INITIAL_BUY", 1},
+		{"grace", "DID_FAIL_TO_RENEW", "GRACE_PERIOD", 4},
+		{"recovery", "DID_RENEW", "BILLING_RECOVERY", 1},
+		{"refund", "REFUND", "", 5},
+		{"reversed", "REFUND_REVERSED", "", 1},
+	} {
+		stamp := f.now.Add(time.Duration(i-5) * time.Second).UnixMilli()
+		id := "1001"
+		start := f.now.AddDate(0, 0, -31)
+		end := start.AddDate(0, 0, 30)
+		if i >= 2 {
+			id = "1002"
+			start = f.now.Add(-time.Hour)
+			end = start.AddDate(0, 0, 30)
+		}
+		if i == 1 {
+			stamp = end.UnixMilli()
+		}
+		if i == 0 {
+			stamp = start.UnixMilli()
+		}
+		tx := object{
+			"environment":                 "Sandbox",
+			"bundleId":                    app,
+			"appAccountToken":             f.owner,
+			"productId":                   "premium",
+			"transactionId":               id,
+			"originalTransactionId":       "1001",
+			"subscriptionGroupIdentifier": "10",
+			"type":                        "Auto-Renewable Subscription",
+			"inAppOwnershipType":          "PURCHASED",
+			"purchaseDate":                start.UnixMilli(),
+			"originalPurchaseDate":        f.now.AddDate(0, 0, -31).UnixMilli(),
+			"expiresDate":                 end.UnixMilli(),
+			"quantity":                    1,
+			"signedDate":                  stamp,
+		}
+		if i == 3 {
+			tx["revocationDate"] = stamp
+			tx["revocationReason"] = 1
+		}
+		renewal := object{
+			"environment":           "Sandbox",
+			"originalTransactionId": "1001",
+			"productId":             "premium",
+			"autoRenewProductId":    "premium",
+			"autoRenewStatus":       1,
+			"signedDate":            stamp,
+			"renewalDate":           end.UnixMilli(),
+		}
+		if i == 1 {
+			renewal["gracePeriodExpiresDate"] = f.now.AddDate(0, 0, 2).UnixMilli()
+			renewal["isInBillingRetryPeriod"] = true
+		}
+		info := sign(tx)
+		renew := sign(renewal)
+		history[id] = object{"signedTransactionInfo": info, "refunded": i == 3}
+		data := object{
+			"bundleId":              app,
+			"environment":           "Sandbox",
+			"status":                phase.status,
+			"signedTransactionInfo": info,
+			"signedRenewalInfo":     renew,
+		}
+		msg := object{
+			"notificationType": phase.event,
+			"notificationUUID": fmt.Sprintf("00000000-0000-4000-8000-%012d", i+1),
+			"version":          "2.0",
+			"signedDate":       stamp,
+			"data":             data,
+		}
+		if phase.subtype != "" {
+			msg["subtype"] = phase.subtype
+		}
+		payload := sign(msg)
+		events = append(events, object{
+			"signedPayload": payload,
+			"sendAttempts": []object{
+				{"attemptDate": stamp, "sendAttemptResult": "SUCCESS"},
+			},
+		})
+		f.save("apple-"+phase.name+"-push", object{"signedPayload": payload})
+		f.write("apple-"+phase.name+".jws", []byte(info))
+		f.save("apple-"+phase.name, object{
+			"clientKey":    public,
+			"bundleId":     app,
+			"environment":  "Sandbox",
+			"transactions": history,
+			"events":       events,
+			"latest": object{
+				"originalTransactionId": "1001",
+				"status":                phase.status,
+				"signedTransactionInfo": info,
+				"signedRenewalInfo":     renew,
+			},
+		})
+	}
+}
