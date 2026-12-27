@@ -1,12 +1,12 @@
 {
   "summary": {
-    "adapters": 99,
+    "adapters": 104,
     "checks": 254,
     "tiers": {
       "sdk_and_vm": 2,
       "sdk_only": 34,
       "vm_only": 59,
-      "boot": 4
+      "boot": 9
     },
     "sdk_languages": [
       "go",
@@ -11028,6 +11028,58 @@
             "auth",
             "stateful",
             "clock"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "azure-monitor-logs-style",
+      "display_name": "Azure Monitor Logs Ingestion API-style receiver (unofficial)",
+      "adapter_version": "0.1.0",
+      "real_hosts": [
+        "ingest.monitor.azure.com"
+      ],
+      "api_name": "Azure Monitor Logs Ingestion API",
+      "api_version": "2023-01-01",
+      "routes": 2,
+      "verification": "boot",
+      "sdks": [],
+      "behaviors": [],
+      "missing": [
+        "No DCR or DCE control-plane provisioning, query API, or legacy Data Collector API"
+      ],
+      "deviations": [
+        "Bearer tokens are presence-checked only; tenant, audience and DCR authorization are not verified",
+        "Accepted uploads are stored as synthetic records and return 204; no Log Analytics workspace is connected"
+      ],
+      "covered": [
+        {
+          "method": "POST",
+          "route": "/dataCollectionRules/{ruleId}/streams/{stream}"
+        },
+        {
+          "method": "GET",
+          "route": "/_stunt/ingested"
+        }
+      ],
+      "derived_behaviors": [
+        {
+          "method": "POST",
+          "route": "/dataCollectionRules/{ruleId}/streams/{stream}",
+          "tags": [
+            "body",
+            "query",
+            "params",
+            "auth",
+            "stateful",
+            "errors"
+          ]
+        },
+        {
+          "method": "GET",
+          "route": "/_stunt/ingested",
+          "tags": [
+            "stateful"
           ]
         }
       ]
@@ -27148,6 +27200,56 @@
       ]
     },
     {
+      "id": "datadog-logs-style",
+      "display_name": "Datadog Logs API v2-style receiver (unofficial)",
+      "adapter_version": "0.1.0",
+      "real_hosts": [
+        "http-intake.logs.datadoghq.com"
+      ],
+      "api_name": "Datadog Logs API",
+      "api_version": "v2",
+      "routes": 2,
+      "verification": "boot",
+      "sdks": [],
+      "behaviors": [],
+      "missing": [
+        "No Logs Search API, archives, indexes, pipelines, or API-key validation"
+      ],
+      "deviations": [
+        "DD-API-KEY is presence-checked only; requests are stored locally and return 202",
+        "Supports JSON arrays up to 1000 logs; compressed payloads and Datadog truncation behavior are not modeled"
+      ],
+      "covered": [
+        {
+          "method": "POST",
+          "route": "/api/v2/logs"
+        },
+        {
+          "method": "GET",
+          "route": "/_stunt/ingested"
+        }
+      ],
+      "derived_behaviors": [
+        {
+          "method": "POST",
+          "route": "/api/v2/logs",
+          "tags": [
+            "body",
+            "auth",
+            "stateful",
+            "errors"
+          ]
+        },
+        {
+          "method": "GET",
+          "route": "/_stunt/ingested",
+          "tags": [
+            "stateful"
+          ]
+        }
+      ]
+    },
+    {
       "id": "discord-style",
       "display_name": "Discord-style API simulator (unofficial)",
       "adapter_version": "0.1.0",
@@ -29616,6 +29718,96 @@
         {
           "method": "WS",
           "route": "/ws/echo"
+        }
+      ]
+    },
+    {
+      "id": "elasticsearch-style",
+      "display_name": "Elasticsearch bulk API-style receiver (unofficial)",
+      "adapter_version": "0.1.0",
+      "real_hosts": [],
+      "api_name": "Elasticsearch Bulk API",
+      "api_version": "current",
+      "routes": 5,
+      "verification": "boot",
+      "sdks": [],
+      "behaviors": [],
+      "missing": [
+        "No bulk update/delete actions, search APIs, mappings, or index management"
+      ],
+      "deviations": [
+        "ApiKey and Basic credentials are presence-checked only",
+        "Bulk responses are synthetic; index/create only, with no shard or refresh processing"
+      ],
+      "covered": [
+        {
+          "method": "POST",
+          "route": "/_bulk"
+        },
+        {
+          "method": "PUT",
+          "route": "/_bulk"
+        },
+        {
+          "method": "POST",
+          "route": "/{index}/_bulk"
+        },
+        {
+          "method": "PUT",
+          "route": "/{index}/_bulk"
+        },
+        {
+          "method": "GET",
+          "route": "/_stunt/ingested"
+        }
+      ],
+      "derived_behaviors": [
+        {
+          "method": "POST",
+          "route": "/_bulk",
+          "tags": [
+            "params",
+            "auth",
+            "stateful",
+            "errors"
+          ]
+        },
+        {
+          "method": "PUT",
+          "route": "/_bulk",
+          "tags": [
+            "params",
+            "auth",
+            "stateful",
+            "errors"
+          ]
+        },
+        {
+          "method": "POST",
+          "route": "/{index}/_bulk",
+          "tags": [
+            "params",
+            "auth",
+            "stateful",
+            "errors"
+          ]
+        },
+        {
+          "method": "PUT",
+          "route": "/{index}/_bulk",
+          "tags": [
+            "params",
+            "auth",
+            "stateful",
+            "errors"
+          ]
+        },
+        {
+          "method": "GET",
+          "route": "/_stunt/ingested",
+          "tags": [
+            "stateful"
+          ]
         }
       ]
     },
@@ -190365,6 +190557,53 @@
       ]
     },
     {
+      "id": "opentelemetry-logs-style",
+      "display_name": "OpenTelemetry OTLP/HTTP logs receiver (unofficial)",
+      "adapter_version": "0.1.0",
+      "real_hosts": [],
+      "api_name": "OpenTelemetry Protocol (OTLP) logs over HTTP",
+      "api_version": "1.12.0",
+      "routes": 2,
+      "verification": "boot",
+      "sdks": [],
+      "behaviors": [],
+      "missing": [
+        "No OTLP/gRPC or binary Protobuf transport"
+      ],
+      "deviations": [
+        "Accepts OTLP/HTTP JSON log requests only and returns an empty success response",
+        "No collector authentication, protobuf, gzip, partial rejection, traces, or metrics"
+      ],
+      "covered": [
+        {
+          "method": "POST",
+          "route": "/v1/logs"
+        },
+        {
+          "method": "GET",
+          "route": "/_stunt/ingested"
+        }
+      ],
+      "derived_behaviors": [
+        {
+          "method": "POST",
+          "route": "/v1/logs",
+          "tags": [
+            "body",
+            "stateful",
+            "errors"
+          ]
+        },
+        {
+          "method": "GET",
+          "route": "/_stunt/ingested",
+          "tags": [
+            "stateful"
+          ]
+        }
+      ]
+    },
+    {
       "id": "paypal-style",
       "display_name": "PayPal Orders v2-style API simulator (unofficial)",
       "adapter_version": "0.2.0",
@@ -198805,6 +199044,56 @@
           "tags": [
             "body",
             "query",
+            "stateful"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "splunk-hec-style",
+      "display_name": "Splunk HEC-style log receiver (unofficial)",
+      "adapter_version": "0.1.0",
+      "real_hosts": [
+        "http-inputs.splunkcloud.com"
+      ],
+      "api_name": "HTTP Event Collector",
+      "api_version": "JSON event protocol",
+      "routes": 2,
+      "verification": "boot",
+      "sdks": [],
+      "behaviors": [],
+      "missing": [
+        "No raw, health, token-management, or indexer-acknowledgment HEC endpoints"
+      ],
+      "deviations": [
+        "HEC token is presence-checked only; events are captured locally and return code 0",
+        "Accepts JSON object, array, or concatenated event objects; no indexer acknowledgment behavior"
+      ],
+      "covered": [
+        {
+          "method": "POST",
+          "route": "/services/collector/event"
+        },
+        {
+          "method": "GET",
+          "route": "/_stunt/ingested"
+        }
+      ],
+      "derived_behaviors": [
+        {
+          "method": "POST",
+          "route": "/services/collector/event",
+          "tags": [
+            "body",
+            "auth",
+            "stateful",
+            "errors"
+          ]
+        },
+        {
+          "method": "GET",
+          "route": "/_stunt/ingested",
+          "tags": [
             "stateful"
           ]
         }

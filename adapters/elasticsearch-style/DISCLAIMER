@@ -1,0 +1,8 @@
+# DISCLAIMER
+
+This adapter is **not affiliated with, endorsed by, or sponsored by** Elastic N.V.
+"Elasticsearch" and "Elastic" are trademarks of Elastic N.V.
+
+This is a local development and testing simulator provided by the `stunt` project.
+It does not call Elastic, contains synthetic data only, and reproduces a small
+surface of the Elasticsearch Bulk API.

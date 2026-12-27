@@ -1,0 +1,17 @@
+id: splunk-hec-style
+name: "Splunk HEC-style log receiver (unofficial)"
+version: "0.1.0"
+api:
+  name: "HTTP Event Collector"
+  version: "JSON event protocol"
+real_hosts: [http-inputs.splunkcloud.com]
+endpoints:
+  - route: /services/collector/event
+    method: POST
+    handler: scripts/hec.star#on_event
+  - route: /_stunt/ingested
+    method: GET
+    handler: scripts/hec.star#on_list_events
+resources:
+  - name: events
+    kind: collection

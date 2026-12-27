@@ -18,6 +18,36 @@
 #
 # Regenerate the matrix after edits: just conformance-matrix
 adapters:
+  azure-monitor-logs-style:
+    deviations:
+      - "Bearer tokens are presence-checked only; tenant, audience and DCR authorization are not verified"
+      - "Accepted uploads are stored as synthetic records and return 204; no Log Analytics workspace is connected"
+    missing:
+      - "No DCR or DCE control-plane provisioning, query API, or legacy Data Collector API"
+  datadog-logs-style:
+    deviations:
+      - "DD-API-KEY is presence-checked only; requests are stored locally and return 202"
+      - "Supports JSON arrays up to 1000 logs; compressed payloads and Datadog truncation behavior are not modeled"
+    missing:
+      - "No Logs Search API, archives, indexes, pipelines, or API-key validation"
+  elasticsearch-style:
+    deviations:
+      - "ApiKey and Basic credentials are presence-checked only"
+      - "Bulk responses are synthetic; index/create only, with no shard or refresh processing"
+    missing:
+      - "No bulk update/delete actions, search APIs, mappings, or index management"
+  opentelemetry-logs-style:
+    deviations:
+      - "Accepts OTLP/HTTP JSON log requests only and returns an empty success response"
+      - "No collector authentication, protobuf, gzip, partial rejection, traces, or metrics"
+    missing:
+      - "No OTLP/gRPC or binary Protobuf transport"
+  splunk-hec-style:
+    deviations:
+      - "HEC token is presence-checked only; events are captured locally and return code 0"
+      - "Accepts JSON object, array, or concatenated event objects; no indexer acknowledgment behavior"
+    missing:
+      - "No raw, health, token-management, or indexer-acknowledgment HEC endpoints"
   adyen-style:
     deviations:
       - "Per-hook hmacKey and events filter are local extensions — real Adyen hides the key"

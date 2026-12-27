@@ -1,0 +1,8 @@
+# DISCLAIMER
+
+This adapter is **not affiliated with, endorsed by, or sponsored by** Splunk Inc.
+"Splunk" is a trademark of Splunk Inc. and its affiliates.
+
+This is a local development and testing simulator provided by the `stunt` project.
+It does not call Splunk, contains synthetic data only, and reproduces a small
+surface of the HTTP Event Collector JSON event protocol.

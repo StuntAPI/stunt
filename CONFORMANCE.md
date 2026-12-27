@@ -29,7 +29,7 @@ same as *no client existing*.
 
 **Version annotations.** A version with no annotation is an exact `go.mod` entry, so a run reproduces from it. *(floor)* marks a declared *minimum* — the npm caret range in `package.json` — so the version actually exercised may be higher than the one printed. Prefer a pinned version when you need to reproduce a run exactly.
 
-**99 adapters** — 2 SDK+VM, 34 SDK-only, 59 VM-only, 4 boot-tier.
+**104 adapters** — 2 SDK+VM, 34 SDK-only, 59 VM-only, 9 boot-tier.
 
 **45 adapters carry derived provider-surface coverage**: their real-API route totals come from the route tables embedded in the pinned official SDKs (Google Discovery docs inside `google-api-go-client`; generated tables inside the Node clients) or from official specs vendored under `conformance/surfaces/` (refreshed by `just surfaces-fetch`) — mechanical and network-free at generation time. For those rows the derived not-implemented list supplements the curated Missing column; adapters without one have no trustworthy machine-readable surface and stay fully curated.
 
@@ -50,6 +50,7 @@ Behavior columns come in two kinds: **verified** (an official SDK was driven aga
 | [aws-iam-sts-style](adapters/aws-iam-sts-style/) | AWS STS + IAM API `2011-06-15` | 2 | SDK | aws-sdk-go-v2 @ v1.47.1 | 2 | [3](#aws-iam-sts-style) | [3](#aws-iam-sts-style) |
 | [aws-s3-style](adapters/aws-s3-style/) | Amazon S3 API `2006-03-01` | 10 | SDK | aws-sdk-go-v2 @ v1.47.1<br>aws-sdk-js-v3 @ 3.1184.0 (floor) | 23 | [8](#aws-s3-style) | [18](#aws-s3-style) |
 | [azure-devops-style](adapters/azure-devops-style/) | Azure DevOps REST API `7.1` | 17 | VM | — | — | [8](#azure-devops-style) | [6](#azure-devops-style) |
+| [azure-monitor-logs-style](adapters/azure-monitor-logs-style/) | Azure Monitor Logs Ingestion API `2023-01-01` | 2 | boot | — | — | [1](#azure-monitor-logs-style) | [2](#azure-monitor-logs-style) |
 | [azure-servicebus-style](adapters/azure-servicebus-style/) | Azure Service Bus + Storage `2024-01-01` | 18 | VM | — | — | [6](#azure-servicebus-style) | [3](#azure-servicebus-style) |
 | [azure-storage-style](adapters/azure-storage-style/) | Azure Storage Blob REST API `2024-08-04` | 9 | VM | — | — | [6](#azure-storage-style) | [3](#azure-storage-style) |
 | [blog-style](adapters/blog-style/) | GraphQL demo `1.0` | 0 +GQL | boot | — | — | — | — |
@@ -59,12 +60,14 @@ Behavior columns come in two kinds: **verified** (an official SDK was driven aga
 | [chainlink-style](adapters/chainlink-style/) | Chainlink Data Feeds + Functions + Automation `1.0` | 21 | VM | — | — | [6](#chainlink-style) | [7](#chainlink-style) |
 | [cloudflare-style](adapters/cloudflare-style/) | Cloudflare API `4` | 35 | SDK | cloudflare-go @ v0.119.0 | 7 | [8](#cloudflare-style) | [6](#cloudflare-style) |
 | [cloudkit-style](adapters/cloudkit-style/) | CloudKit Web Services API `1` | 5 | VM | — | — | [6](#cloudkit-style) | [2](#cloudkit-style) |
+| [datadog-logs-style](adapters/datadog-logs-style/) | Datadog Logs API `v2` | 2 | boot | — | — | [1](#datadog-logs-style) | [2](#datadog-logs-style) |
 | [discord-style](adapters/discord-style/) | Discord API `v10` | 26 (+1 ws) | SDK | discord-node @ 2.6.3 (floor) | 5 | [8](#discord-style) | [5](#discord-style) |
 | [drive-style](adapters/drive-style/) | Google Drive API `v3` | 13 | SDK | google-api-go-client @ v0.299.0 | 8 | [7](#drive-style) | [5](#drive-style) |
 | [dropbox-style](adapters/dropbox-style/) | Dropbox API `2` | 8 | VM | — | — | [8](#dropbox-style) | [4](#dropbox-style) |
 | [dune-style](adapters/dune-style/) | Dune Analytics API `v1` | 6 | VM | — | — | [5](#dune-style) | [4](#dune-style) |
 | [dynamodb-style](adapters/dynamodb-style/) | Amazon DynamoDB API `2012-08-10` | 1 | SDK + VM | aws-sdk-go-v2 @ v1.47.1 | 8 | [8](#dynamodb-style) | [5](#dynamodb-style) |
 | [echo-style](adapters/echo-style/) | gRPC echo demo `1.0` | 0 (+1 ws) | boot | — | — | — | — |
+| [elasticsearch-style](adapters/elasticsearch-style/) | Elasticsearch Bulk API `current` | 5 | boot | — | — | [1](#elasticsearch-style) | [2](#elasticsearch-style) |
 | [emailoctopus-style](adapters/emailoctopus-style/) | EmailOctopus API `2.0.0` | 21 | VM | — | — | [2](#emailoctopus-style) | [3](#emailoctopus-style) |
 | [entra-id-style](adapters/entra-id-style/) | Microsoft Graph / Entra ID `v1.0` | 10 | SDK | microsoft-graph-client @ 3.0.7 (floor) | 9 | [8](#entra-id-style) | [3](#entra-id-style) |
 | [erc4337-style](adapters/erc4337-style/) | ERC-4337 Bundler RPC `0.7` | 2 | VM | — | — | [5](#erc4337-style) | [6](#erc4337-style) |
@@ -99,6 +102,7 @@ Behavior columns come in two kinds: **verified** (an official SDK was driven aga
 | [oneinch-style](adapters/oneinch-style/) | 1inch Aggregation Protocol API `v6.0` | 5 | VM | — | — | [3](#oneinch-style) | [4](#oneinch-style) |
 | [onfido-style](adapters/onfido-style/) | Onfido API `v3.6` | 7 | VM | — | — | [5](#onfido-style) | [6](#onfido-style) |
 | [opensea-style](adapters/opensea-style/) | OpenSea API `2.0.0` | 7 | VM | — | — | [4](#opensea-style) | [4](#opensea-style) |
+| [opentelemetry-logs-style](adapters/opentelemetry-logs-style/) | OpenTelemetry Protocol (OTLP) logs over HTTP `1.12.0` | 2 | boot | — | — | [1](#opentelemetry-logs-style) | [2](#opentelemetry-logs-style) |
 | [paypal-style](adapters/paypal-style/) | PayPal Orders API `v2` | 17 | VM | — | — | [6](#paypal-style) | [8](#paypal-style) |
 | [persona-style](adapters/persona-style/) | Persona Inquiry API `2023-01-05` | 5 | VM | — | — | [5](#persona-style) | [6](#persona-style) |
 | [photos-style](adapters/photos-style/) | Google Photos Library API `v1` | 12 | VM | — | — | [5](#photos-style) | [5](#photos-style) |
@@ -120,6 +124,7 @@ Behavior columns come in two kinds: **verified** (an official SDK was driven aga
 | [signin-with-apple-style](adapters/signin-with-apple-style/) | Sign in with Apple `v2` | 3 | VM | — | — | [3](#signin-with-apple-style) | [2](#signin-with-apple-style) |
 | [slack-style](adapters/slack-style/) | Slack Web API `1.0` | 7 | SDK | slack-node @ 8.2.0 (floor) | 4 | [6](#slack-style) | [2](#slack-style) |
 | [smartbill-style](adapters/smartbill-style/) | SmartBill Cloud API `1.0` | 18 | VM | — | — | [3](#smartbill-style) | [4](#smartbill-style) |
+| [splunk-hec-style](adapters/splunk-hec-style/) | HTTP Event Collector `JSON event protocol` | 2 | boot | — | — | [1](#splunk-hec-style) | [2](#splunk-hec-style) |
 | [sqs-style](adapters/sqs-style/) | Amazon SQS API `2012-11-05` | 2 | SDK + VM | aws-sdk-go-v2 @ v1.47.1 | 6 | [4](#sqs-style) | [5](#sqs-style) |
 | [square-style](adapters/square-style/) | Square API `2024-08-21` | 18 | SDK | square-node @ 45.1.0 (floor) | 4 | [7](#square-style) | [2](#square-style) |
 | [stripe-style](adapters/stripe-style/) | Stripe API `2025-01-27.acacia` | 158 | SDK | stripe-go/v86 @ v86.3.0<br>stripe-node @ 22.6.2 (floor) | 9 | [7](#stripe-style) | [5](#stripe-style) |
@@ -2809,6 +2814,35 @@ behavior notes live in each adapter's README.
 
 </details>
 
+### azure-monitor-logs-style
+
+**Covered** — 2 routes
+
+<details><summary>Routes</summary>
+
+| Method | Route |
+|---|---|
+| POST | `/dataCollectionRules/{ruleId}/streams/{stream}` |
+| GET | `/_stunt/ingested` |
+
+</details>
+
+**Missing** (1)
+
+- No DCR or DCE control-plane provisioning, query API, or legacy Data Collector API
+
+**Deviations** (2)
+
+- Bearer tokens are presence-checked only; tenant, audience and DCR authorization are not verified
+- Accepted uploads are stored as synthetic records and return 204; no Log Analytics workspace is connected
+
+<details><summary>Derived behavior tags (static — from scripts/*.star, not SDK-verified)</summary>
+
+- `POST` `/dataCollectionRules/{ruleId}/streams/{stream}` — body, query, params, auth, stateful, errors
+- `GET` `/_stunt/ingested` — stateful
+
+</details>
+
 ### azure-servicebus-style
 
 **Covered** — 18 routes
@@ -3454,6 +3488,35 @@ behavior notes live in each adapter's README.
 
 </details>
 
+### datadog-logs-style
+
+**Covered** — 2 routes
+
+<details><summary>Routes</summary>
+
+| Method | Route |
+|---|---|
+| POST | `/api/v2/logs` |
+| GET | `/_stunt/ingested` |
+
+</details>
+
+**Missing** (1)
+
+- No Logs Search API, archives, indexes, pipelines, or API-key validation
+
+**Deviations** (2)
+
+- DD-API-KEY is presence-checked only; requests are stored locally and return 202
+- Supports JSON arrays up to 1000 logs; compressed payloads and Datadog truncation behavior are not modeled
+
+<details><summary>Derived behavior tags (static — from scripts/*.star, not SDK-verified)</summary>
+
+- `POST` `/api/v2/logs` — body, auth, stateful, errors
+- `GET` `/_stunt/ingested` — stateful
+
+</details>
+
 ### discord-style
 
 **Covered** — 26 routes (+1 ws)
@@ -3918,6 +3981,41 @@ behavior notes live in each adapter's README.
 | Method | Route |
 |---|---|
 | WS | `/ws/echo` |
+
+</details>
+
+### elasticsearch-style
+
+**Covered** — 5 routes
+
+<details><summary>Routes</summary>
+
+| Method | Route |
+|---|---|
+| POST | `/_bulk` |
+| PUT | `/_bulk` |
+| POST | `/{index}/_bulk` |
+| PUT | `/{index}/_bulk` |
+| GET | `/_stunt/ingested` |
+
+</details>
+
+**Missing** (1)
+
+- No bulk update/delete actions, search APIs, mappings, or index management
+
+**Deviations** (2)
+
+- ApiKey and Basic credentials are presence-checked only
+- Bulk responses are synthetic; index/create only, with no shard or refresh processing
+
+<details><summary>Derived behavior tags (static — from scripts/*.star, not SDK-verified)</summary>
+
+- `POST` `/_bulk` — params, auth, stateful, errors
+- `PUT` `/_bulk` — params, auth, stateful, errors
+- `POST` `/{index}/_bulk` — params, auth, stateful, errors
+- `PUT` `/{index}/_bulk` — params, auth, stateful, errors
+- `GET` `/_stunt/ingested` — stateful
 
 </details>
 
@@ -6723,6 +6821,35 @@ behavior notes live in each adapter's README.
 
 </details>
 
+### opentelemetry-logs-style
+
+**Covered** — 2 routes
+
+<details><summary>Routes</summary>
+
+| Method | Route |
+|---|---|
+| POST | `/v1/logs` |
+| GET | `/_stunt/ingested` |
+
+</details>
+
+**Missing** (1)
+
+- No OTLP/gRPC or binary Protobuf transport
+
+**Deviations** (2)
+
+- Accepts OTLP/HTTP JSON log requests only and returns an empty success response
+- No collector authentication, protobuf, gzip, partial rejection, traces, or metrics
+
+<details><summary>Derived behavior tags (static — from scripts/*.star, not SDK-verified)</summary>
+
+- `POST` `/v1/logs` — body, stateful, errors
+- `GET` `/_stunt/ingested` — stateful
+
+</details>
+
 ### paypal-style
 
 **Covered** — 17 routes
@@ -8246,6 +8373,35 @@ behavior notes live in each adapter's README.
 - `GET` `/series` — —
 - `POST` `/sim/company` — body, stateful
 - `POST` `/sim/stocks/movement` — body, query, stateful
+
+</details>
+
+### splunk-hec-style
+
+**Covered** — 2 routes
+
+<details><summary>Routes</summary>
+
+| Method | Route |
+|---|---|
+| POST | `/services/collector/event` |
+| GET | `/_stunt/ingested` |
+
+</details>
+
+**Missing** (1)
+
+- No raw, health, token-management, or indexer-acknowledgment HEC endpoints
+
+**Deviations** (2)
+
+- HEC token is presence-checked only; events are captured locally and return code 0
+- Accepts JSON object, array, or concatenated event objects; no indexer acknowledgment behavior
+
+<details><summary>Derived behavior tags (static — from scripts/*.star, not SDK-verified)</summary>
+
+- `POST` `/services/collector/event` — body, auth, stateful, errors
+- `GET` `/_stunt/ingested` — stateful
 
 </details>
 

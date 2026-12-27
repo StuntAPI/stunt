@@ -1,0 +1,17 @@
+id: datadog-logs-style
+name: "Datadog Logs API v2-style receiver (unofficial)"
+version: "0.1.0"
+api:
+  name: "Datadog Logs API"
+  version: "v2"
+real_hosts: [http-intake.logs.datadoghq.com]
+endpoints:
+  - route: /api/v2/logs
+    method: POST
+    handler: scripts/logs.star#on_send_logs
+  - route: /_stunt/ingested
+    method: GET
+    handler: scripts/logs.star#on_list_logs
+resources:
+  - name: logs
+    kind: collection

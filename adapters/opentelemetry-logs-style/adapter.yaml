@@ -1,0 +1,17 @@
+id: opentelemetry-logs-style
+name: "OpenTelemetry OTLP/HTTP logs receiver (unofficial)"
+version: "0.1.0"
+api:
+  name: "OpenTelemetry Protocol (OTLP) logs over HTTP"
+  version: "1.12.0"
+real_hosts: []
+endpoints:
+  - route: /v1/logs
+    method: POST
+    handler: scripts/otlp.star#on_export_logs
+  - route: /_stunt/ingested
+    method: GET
+    handler: scripts/otlp.star#on_list_logs
+resources:
+  - name: exports
+    kind: collection
