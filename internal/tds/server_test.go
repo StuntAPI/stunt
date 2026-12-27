@@ -310,3 +310,24 @@ func TestWarehouseBackendPrunesDeletedCatalogData(t *testing.T) {
 		t.Fatal("deleted warehouse data survived backend pruning")
 	}
 }
+
+func TestStatementBoundaries(t *testing.T) {
+	for _, query := range []string{
+		"SELECT 1 SELECT 2", "SELECT 1 DELETE FROM ledger", "SELECT 1 UPDATE ledger SET amount=0",
+		"SELECT 1 DROP TABLE ledger", "SELECT * FROM other..ledger", "SELECT 1 BEGIN TRANSACTION",
+		"SELECT 1 GRANT SELECT ON ledger TO reader", "INSERT INTO ledger VALUES (1) DELETE FROM ledger",
+	} {
+		if safeStatement(query, true) || safeStatement(query, false) {
+			t.Errorf("accepted %q", query)
+		}
+	}
+	for _, query := range []string{
+		"SELECT 1 UNION ALL SELECT NULL UNION ALL SELECT 4294967297",
+		"SELECT 'DELETE; DROP TABLE' AS label", "SELECT a.id, b.id FROM dbo.a a JOIN dbo.b b ON a.id=b.id",
+		"SELECT * FROM (SELECT 1 AS n) AS nested", "SELECT 1.5, 2.5", "UPDATE ledger SET amount=0",
+	} {
+		if !safeStatement(query, true) {
+			t.Errorf("refused %q", query)
+		}
+	}
+}

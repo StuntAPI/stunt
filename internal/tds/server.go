@@ -31,10 +31,8 @@ type Server struct {
 	closed        bool
 }
 
-// safeStatement admits ordinary table DDL/DML and queries while rejecting
-// connection control, side-effecting extensions, host file access, and
-// batches. The local backend is one SQLite database per warehouse; the same
-// policy keeps a configured SQL Server sidecar from switching databases.
+// safeStatement limits this simulator to a small SQL subset. The sidecar
+// login must independently enforce database scope and allowed operations.
 func safeStatement(query string, allowWrites bool) bool {
 	if query == "" {
 		return false
@@ -82,9 +80,9 @@ func safeStatement(query string, allowWrites bool) bool {
 			}
 			continue
 		}
-		if c == '.' {
+		if strings.ContainsRune(".,()=+-*/<>", rune(c)) {
 			flush()
-			words = append(words, ".")
+			words = append(words, string(c))
 			continue
 		}
 		if c >= 'a' && c <= 'z' || c >= 'A' && c <= 'Z' || c >= '0' && c <= '9' || c == '_' {
@@ -100,27 +98,61 @@ func safeStatement(query string, allowWrites bool) bool {
 	if len(words) == 0 {
 		return false
 	}
-	if words[0] != "SELECT" && (!allowWrites || (words[0] != "INSERT" && words[0] != "UPDATE" && words[0] != "DELETE" && words[0] != "CREATE" && words[0] != "ALTER" && words[0] != "DROP")) {
+	switch words[0] {
+	case "SELECT":
+	case "INSERT", "UPDATE", "DELETE":
+		if !allowWrites {
+			return false
+		}
+	case "CREATE", "ALTER", "DROP":
+		if !allowWrites || len(words) < 2 || words[1] != "TABLE" {
+			return false
+		}
+	default:
 		return false
 	}
-	if (words[0] == "CREATE" || words[0] == "ALTER" || words[0] == "DROP") && (len(words) < 2 || words[1] != "TABLE") {
-		return false
-	}
-	denied := map[string]bool{"ATTACH": true, "DETACH": true, "PRAGMA": true, "VACUUM": true, "USE": true, "EXEC": true, "EXECUTE": true, "OPENROWSET": true, "OPENDATASOURCE": true, "BACKUP": true, "RESTORE": true, "TRIGGER": true, "VIRTUAL": true, "TEMP": true, "TEMPORARY": true, "LOAD_EXTENSION": true, "READFILE": true, "WRITEFILE": true, "SP_CONFIGURE": true, "XP_CMDSHELL": true, "DBCC": true, "DATABASE": true, "VIEW": true, "WAITFOR": true, "SHUTDOWN": true, "KILL": true, "RECONFIGURE": true, "RANDOMBLOB": true, "ZEROBLOB": true}
+	// T-SQL accepts adjacent statements without a semicolon. Permit nested
+	// reads and set operations but refuse extra top-level statement starts.
 	for i, word := range words {
-		if word == "INTO" && words[0] == "SELECT" {
+		switch word {
+		case "ATTACH", "DETACH", "PRAGMA", "VACUUM", "USE", "EXEC", "EXECUTE",
+			"OPENROWSET", "OPENDATASOURCE", "OPENQUERY", "BACKUP", "RESTORE",
+			"TRIGGER", "VIRTUAL", "TEMP", "TEMPORARY", "LOAD_EXTENSION", "READFILE",
+			"WRITEFILE", "SP_CONFIGURE", "XP_CMDSHELL", "DBCC", "DATABASE", "VIEW",
+			"WAITFOR", "SHUTDOWN", "KILL", "RECONFIGURE", "RANDOMBLOB", "ZEROBLOB",
+			"GRANT", "REVOKE", "DENY", "BEGIN", "COMMIT", "ROLLBACK", "MERGE",
+			"TRUNCATE", "BULK", "DECLARE", "SAVE", "REPLACE", "REINDEX", "ANALYZE":
 			return false
-		}
-		if denied[word] {
-			return false
-		}
-		// SQL Server's three-part names can cross warehouse databases. Keep
-		// schema.table and alias.column, but reject database.schema.table.
-		if i+4 < len(words) && words[i+1] == "." && words[i+3] == "." && words[i+4] != "<QUOTED>" {
-			return false
-		}
-		if i+3 < len(words) && words[i+1] == "." && words[i+3] == "." {
-			return false
+		case "INTO":
+			if i != 1 || words[0] != "INSERT" {
+				return false
+			}
+		case "SET":
+			if words[0] != "UPDATE" {
+				return false
+			}
+		case "CREATE", "ALTER", "DROP", "INSERT", "UPDATE", "DELETE":
+			if i > 0 {
+				return false
+			}
+		case "SELECT":
+			if i == 0 {
+				continue
+			}
+			switch words[i-1] {
+			case "(", "UNION", "INTERSECT", "EXCEPT":
+			case "ALL":
+				if i < 2 || words[i-2] != "UNION" {
+					return false
+				}
+			default:
+				return false
+			}
+		case ".":
+			// Allow schema.table and alias.column, but no database prefixes.
+			if i > 0 && words[i-1] == "." || i > 1 && words[i-2] == "." {
+				return false
+			}
 		}
 	}
 	return true

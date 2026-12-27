@@ -71,19 +71,19 @@ bound to loopback and accepts only clients that negotiate plaintext. The secure
 listener rejects clients that explicitly disable encryption.
 
 By default, the SQL endpoint accepts bounded, single-statement `SELECT` queries.
-It uses a separate in-memory database for each warehouse, drops that database
-when REST deletion removes the warehouse, and limits the service to 128 live
+It uses a separate in-memory database for each warehouse, prunes deleted warehouses
+on the next catalog lookup, and limits the service to 128 live
 warehouse databases. Each result is limited to 1,000 rows and 4 MiB. The
 database is empty until local table writes are explicitly enabled with
 `tds_allow_writes: true` in the Fabric service config.
 That setting permits ordinary table `CREATE`, `ALTER`, `DROP`, `INSERT`,
-`UPDATE`, and `DELETE` statements. Both modes reject batches, file access,
-connection changes, extension loading and cross-database references. Queries
+`UPDATE`, and `DELETE` statements. The local filter screens for extra statements,
+file access, connection changes and cross-database references. Queries
 have a 3 second execution deadline and a 16 KiB input limit. Numeric, boolean,
 NULL and string values are returned with typed TDS metadata where supported.
 
 For broader T-SQL evaluation, a local SQL Server sidecar can be selected with
-these settings:
+the following settings.
 
 ```yaml
 config:
@@ -97,9 +97,11 @@ Set `STUNT_FABRIC_TDS_DSN` in the process environment to a pinned local
 `sqlserver://` DSN. It must use loopback TCP, target the configured warehouse
 GUID database, and authenticate with a least-privilege SQL login for that one
 pre-provisioned database. Stunt does not install, provision, or start SQL
-Server, create databases, or accept any license. The sidecar mode only exposes
-the configured warehouse ID; queries still reject database switching,
-cross-database references, batches and host file access. Keep the SQL login out
+Server, create databases, or accept any license. Only one warehouse ID can use the sidecar.
+Use a login restricted to that database and its fixture tables. Give the login
+read-only access when writes are disabled. The SQL filter covers a subset of
+T-SQL syntax and cannot enforce database permissions. Use only trusted local
+fixtures. Stopping Stunt leaves the sidecar data in place. Keep the SQL login out
 of manifests and logs. A missing or unreachable sidecar fails closed.
 
 LOGIN7 accepts the GUID or display name of a live warehouse. Each statement
