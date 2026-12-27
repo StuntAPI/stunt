@@ -48,9 +48,34 @@ func (e *Engine) serve(ctx context.Context, freePorts bool) (map[string]string, 
 	addrs := make(map[string]string, len(names))
 	e.grpcTargets = make(map[string]string)
 	var servers []*http.Server
+	var listeners []net.Listener
+	var tdsStops []func()
+	// Serve may not have registered its listener when the next service fails.
+	// Close each bound socket directly before shutting down accepted requests.
+	rollback := func() {
+		for _, ln := range listeners {
+			_ = ln.Close()
+		}
+		for _, s := range servers {
+			_ = s.Close()
+		}
+		for _, gs := range e.grpcServers {
+			gs.GracefulStop()
+		}
+		for _, stop := range tdsStops {
+			stop()
+		}
+	}
 	port := e.manifest.Network.BasePort
 
 	for _, name := range names {
+		svc := e.manifest.Services[name]
+		stopTDS, err := startFabricTDS(name, e.states[name], svc, e.manifest.Path)
+		if err != nil {
+			rollback()
+			return nil, nil, err
+		}
+		tdsStops = append(tdsStops, stopTDS)
 		host := "127.0.0.1"
 		listenAddr := fmt.Sprintf("%s:%d", host, port)
 		if freePorts {
@@ -58,15 +83,10 @@ func (e *Engine) serve(ctx context.Context, freePorts bool) (map[string]string, 
 		}
 		ln, err := net.Listen("tcp", listenAddr)
 		if err != nil {
-			for _, s := range servers {
-				_ = s.Close()
-			}
-			for _, gs := range e.grpcServers {
-				gs.GracefulStop()
-			}
+			rollback()
 			return nil, nil, fmt.Errorf("listen for %s: %w", name, err)
 		}
-		svc := e.manifest.Services[name]
+		listeners = append(listeners, ln)
 		handler := e.serviceHandler(name, svc)
 		handler = requestlog.NewRecorder(e.reqLog, name, e.seq).Wrap(handler)
 		srv := &http.Server{
@@ -84,12 +104,7 @@ func (e *Engine) serve(ctx context.Context, freePorts bool) (map[string]string, 
 		if st, ok := e.states[name]; ok && st.adapter != nil && st.adapter.Grpc != nil {
 			target, grpcSrv, err := e.startGRPC(ctx, st)
 			if err != nil {
-				for _, s := range servers {
-					_ = s.Close()
-				}
-				for _, gs := range e.grpcServers {
-					gs.GracefulStop()
-				}
+				rollback()
 				return nil, nil, fmt.Errorf("grpc for %s: %w", name, err)
 			}
 			e.grpcServers = append(e.grpcServers, grpcSrv)
@@ -104,6 +119,9 @@ func (e *Engine) serve(ctx context.Context, freePorts bool) (map[string]string, 
 		for _, s := range servers {
 			_ = s.Shutdown(cctx)
 		}
+		for _, stop := range tdsStops {
+			stop()
+		}
 	}
 	return addrs, cancel, nil
 }
@@ -114,7 +132,16 @@ func (e *Engine) serve(ctx context.Context, freePorts bool) (map[string]string, 
 // for an OS-assigned port.
 func (e *Engine) ServeSingle(ctx context.Context, listenAddr, tld string) (string, func(), error) {
 	handlers := make(map[string]http.Handler)
+	var tdsStops []func()
 	for name, svc := range e.manifest.Services {
+		stopTDS, err := startFabricTDS(name, e.states[name], svc, e.manifest.Path)
+		if err != nil {
+			for _, stop := range tdsStops {
+				stop()
+			}
+			return "", nil, err
+		}
+		tdsStops = append(tdsStops, stopTDS)
 		h := e.serviceHandler(name, svc)
 		handlers[name] = requestlog.NewRecorder(e.reqLog, name, e.seq).Wrap(h)
 	}
@@ -131,6 +158,9 @@ func (e *Engine) ServeSingle(ctx context.Context, listenAddr, tld string) (strin
 
 	ln, err := net.Listen("tcp", listenAddr)
 	if err != nil {
+		for _, stop := range tdsStops {
+			stop()
+		}
 		return "", nil, fmt.Errorf("listen: %w", err)
 	}
 	srv := &http.Server{Handler: root, ReadHeaderTimeout: 5 * time.Second}
@@ -141,6 +171,9 @@ func (e *Engine) ServeSingle(ctx context.Context, listenAddr, tld string) (strin
 		cctx, cancel := context.WithTimeout(context.Background(), time.Second)
 		defer cancel()
 		_ = srv.Shutdown(cctx)
+		for _, stop := range tdsStops {
+			stop()
+		}
 	}()
 
 	go srv.Serve(ln)
@@ -151,6 +184,9 @@ func (e *Engine) ServeSingle(ctx context.Context, listenAddr, tld string) (strin
 		cctx, cancel := context.WithTimeout(context.Background(), time.Second)
 		defer cancel()
 		_ = srv.Shutdown(cctx)
+		for _, stop := range tdsStops {
+			stop()
+		}
 	}
 	return addr, cancel, nil
 }

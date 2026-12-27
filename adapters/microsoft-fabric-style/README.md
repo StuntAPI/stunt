@@ -17,9 +17,28 @@ services:
     adapter: ./adapters/microsoft-fabric-style
 ```
 
-Use a synthetic bearer value. The adapter checks the authorization scheme and
-token presence only. It does not validate signatures, scopes, tenants or roles.
+With the manifest above, REST checks only the bearer scheme and token presence.
 Never send real credentials.
+
+To test app identity, add the following under the fabric service and run
+the local `entra-id-style` adapter alongside it.
+
+```yaml
+config:
+  entra_tenant_id: local-directory
+  entra_client_id: reports
+```
+
+Request an app token at the local Entra service's
+`/local-directory/oauth2/v2.0/token` endpoint with client credentials for
+`reports` and scope `https://api.fabric.microsoft.com/.default`. Replace the
+placeholder bearer below with that synthetic token. Setting either identifier
+enables signature, issuer, tenant, lifetime, audience and app identity checks
+on REST requests. The default tenant is `mock-tenant`. Omitting the client
+allows any local app in that tenant. SQL tokens and duplicate authorization
+headers are refused. This tests local identity binding only. The simulator
+uses a shared development signing key and does not model app registrations,
+consent or workspace roles.
 
 ```sh
 base=http://127.0.0.1:8000/v1
@@ -32,9 +51,37 @@ curl -sS -H "$auth" "$warehouses"
 ```
 
 The workspace starts empty. Use the returned warehouse ID to read its
-`connectionString`, create a restore point or set the `creationPayload.parentWarehouseId`
-of a snapshot. All SQL hosts end in `.invalid`. The adapter operates on REST
-metadata only and provides no SQL, TDS, OneLake or compute service.
+`connectionString`, create a restore point or set the
+`creationPayload.parentWarehouseId` of a snapshot.
+
+## Local SQL endpoint
+
+Each Fabric service starts a TDS endpoint on an additional loopback port. The
+warehouse `connectionString` route returns the current address and warehouse
+GUID, so fetch it after each `stunt up`. TDS accepts only an app token minted by
+the local Entra-style adapter for `https://database.windows.net/.default`.
+The default connection string requires TLS and verifies the local server
+certificate. The CA is written to `.stunt/ca/ca.pem`; trust it with `stunt trust`
+or add that PEM to the SQL driver's trust roots. Do not set
+`TrustServerCertificate=True`.
+
+To exercise the explicitly isolated plaintext path, add
+`tds_plaintext: true` under the Fabric service's `config`, then request
+`GET .../warehouses/{id}/connectionString?transport=plaintext`. That address is
+bound to loopback and accepts only clients that negotiate plaintext. The secure
+listener rejects clients that explicitly disable encryption.
+
+The SQL endpoint evaluates single `SELECT` expressions made from numeric,
+boolean, NULL and string literals, including aliases and multiple columns. For
+example, `SELECT 42 AS value` returns the evaluated integer value. It refuses
+table access, mutations, batches and other T-SQL; this endpoint does not execute
+warehouse definitions or expose the host filesystem. LOGIN7 must name a live
+Warehouse by its GUID. Deleted warehouses and snapshots are refused.
+
+The PRELOGIN and LOGIN7 parsing behavior is adapted from the Apache-2.0
+licensed [fabric-emulator TDS package](https://github.com/calvinchengx/fabric-emulator);
+the local SQL surface, listener lifecycle, TLS handling and token policy are
+StuntAPI code. See [the TDS notice](../../internal/tds/NOTICE).
 
 ## Coverage
 

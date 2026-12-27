@@ -16,6 +16,8 @@ def _items(req, kind):
     item, err = _lookup(req, kind)
     if err:
         return err
+    if req.method == "GET" and kind == "Warehouse":
+        item["properties"]["connectionString"] = _connection_string(item["id"])
     if req.method == "DELETE":
         if req.query.get("hardDelete", "false").lower() not in ("true", "false"):
             return _invalid("hardDelete must be a boolean.")
@@ -55,6 +57,9 @@ def _list(req, kind, docs):
     if recursive == "false":
         filters += "recursive=false&"
     values = [d for d in docs if d["type"] == kind and ((not root and recursive == "true") or d.get("folderId") == root)]
+    if kind == "Warehouse":
+        for item in values:
+            item["properties"]["connectionString"] = _connection_string(item["id"])
     return _page(req, values, filters)
 
 def _fields(body, item, items):
@@ -109,6 +114,8 @@ def _create(req, kind, items):
     if "definition" in body and (kind != "Warehouse" or not _valid_definition(definition)):
         return _error(400, "CorruptedPayload", "Provide a warehouse definition with InlineBase64 parts.")
     item.update({"id": _new_id(), "type": kind, "workspaceId": _WORKSPACE["id"], "properties": props})
+    if kind == "Warehouse":
+        item["properties"]["connectionString"] = _connection_string(item["id"])
     items.insert(item)
     if definition:
         store_kv_set("fabric", "definition/" + item["id"], json.encode(definition))
@@ -122,10 +129,15 @@ def on_connection_string(req):
     guest = req.query.get("guestTenantId")
     if link not in ("Workspace", "None") or (guest != None and not _guid(guest)):
         return _invalid("Invalid privateLinkType or guestTenantId.")
-    prefix = "private." if link == "Workspace" else ""
-    if guest:
-        prefix += guest + "."
-    return respond(200, {"connectionString": prefix + item["properties"]["connectionString"]})
+    transport = req.query.get("transport", "tls")
+    host = "localhost"
+    if link == "Workspace" or guest:
+        tenant_label = guest or "local"
+        host = ("private-" if link == "Workspace" else "guest-") + tenant_label + ".localhost"
+    connection = _connection_string(item["id"], transport, host)
+    if connection == None:
+        return _invalid("Use transport=tls, or enable tds_plaintext for a local plaintext connection.")
+    return respond(200, {"connectionString": connection})
 
 def _valid_definition(definition):
     if type(definition) != "dict" or definition.get("format", "sqlproj") not in ("sqlproj", "dacpac"):

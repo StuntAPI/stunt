@@ -121,7 +121,7 @@ func TestFabricWarehouse(t *testing.T) {
 	}
 	id := path + "/" + item.ID
 	p := call("GET", id, "", 200).Properties
-	if p.CollationType != "Latin1_General_100_CI_AS_KS_WS_SC_UTF8" || p.CreatedDate == "" || p.LastUpdatedTime == "" || !strings.HasSuffix(p.ConnectionString, ".invalid") {
+	if p.CollationType != "Latin1_General_100_CI_AS_KS_WS_SC_UTF8" || p.CreatedDate == "" || p.LastUpdatedTime == "" || !strings.Contains(p.ConnectionString, "Database="+item.ID+";") || !strings.Contains(p.ConnectionString, "Encrypt=Mandatory;") {
 		t.Fatalf("properties: %+v", p)
 	}
 	if c := call("GET", id+"/connectionString", "", 200); c.ConnectionString != p.ConnectionString {
