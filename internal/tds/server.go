@@ -10,7 +10,6 @@ import (
 	"fmt"
 	"math"
 	"net"
-	"regexp"
 	"strings"
 	"sync"
 	"time"
@@ -23,12 +22,109 @@ type Server struct {
 	Authenticate    func(string) error
 	ResolveDatabase func(string) (string, error)
 	DB              *sql.DB
-	mu              sync.Mutex
-	conns           map[net.Conn]struct{}
-	closed          bool
+	// DBForDatabase returns a pool scoped to the resolved warehouse ID. It
+	// takes precedence over DB, which remains for focused compatibility tests.
+	DBForDatabase func(string) (*sql.DB, error)
+	AllowWrites   bool
+	mu            sync.Mutex
+	conns         map[net.Conn]struct{}
+	closed        bool
 }
 
-var selectLiteral = regexp.MustCompile(`(?i)^select\s+(?:(?:[-+]?\d+(?:\.\d+)?|'(?:[^']|'')*'|NULL|TRUE|FALSE)(?:\s+AS\s+[A-Za-z_][A-Za-z0-9_]*)?)(?:\s*,\s*(?:[-+]?\d+(?:\.\d+)?|'(?:[^']|'')*'|NULL|TRUE|FALSE)(?:\s+AS\s+[A-Za-z_][A-Za-z0-9_]*)?)*\s*$`)
+// safeStatement admits ordinary table DDL/DML and queries while rejecting
+// connection control, side-effecting extensions, host file access, and
+// batches. The local backend is one SQLite database per warehouse; the same
+// policy keeps a configured SQL Server sidecar from switching databases.
+func safeStatement(query string, allowWrites bool) bool {
+	if query == "" {
+		return false
+	}
+	var words []string
+	var token strings.Builder
+	flush := func() {
+		if token.Len() > 0 {
+			words = append(words, strings.ToUpper(token.String()))
+			token.Reset()
+		}
+	}
+	quote := byte(0)
+	for i := 0; i < len(query); i++ {
+		c := query[i]
+		if quote != 0 {
+			if c == quote {
+				if i+1 < len(query) && query[i+1] == quote {
+					i++
+					continue
+				}
+				quote = 0
+			}
+			continue
+		}
+		if c == '\'' || c == '"' || c == '`' {
+			flush()
+			quote = c
+			words = append(words, "<QUOTED>")
+			continue
+		}
+		if c == '[' {
+			flush()
+			quote = ']'
+			words = append(words, "<QUOTED>")
+			continue
+		}
+		if c == '-' && i+1 < len(query) && query[i+1] == '-' || c == '/' && i+1 < len(query) && query[i+1] == '*' {
+			return false
+		}
+		if c == ';' {
+			flush()
+			if strings.TrimSpace(query[i+1:]) != "" {
+				return false
+			}
+			continue
+		}
+		if c == '.' {
+			flush()
+			words = append(words, ".")
+			continue
+		}
+		if c >= 'a' && c <= 'z' || c >= 'A' && c <= 'Z' || c >= '0' && c <= '9' || c == '_' {
+			token.WriteByte(c)
+			continue
+		}
+		flush()
+	}
+	if quote != 0 {
+		return false
+	}
+	flush()
+	if len(words) == 0 {
+		return false
+	}
+	if words[0] != "SELECT" && (!allowWrites || (words[0] != "INSERT" && words[0] != "UPDATE" && words[0] != "DELETE" && words[0] != "CREATE" && words[0] != "ALTER" && words[0] != "DROP")) {
+		return false
+	}
+	if (words[0] == "CREATE" || words[0] == "ALTER" || words[0] == "DROP") && (len(words) < 2 || words[1] != "TABLE") {
+		return false
+	}
+	denied := map[string]bool{"ATTACH": true, "DETACH": true, "PRAGMA": true, "VACUUM": true, "USE": true, "EXEC": true, "EXECUTE": true, "OPENROWSET": true, "OPENDATASOURCE": true, "BACKUP": true, "RESTORE": true, "TRIGGER": true, "VIRTUAL": true, "TEMP": true, "TEMPORARY": true, "LOAD_EXTENSION": true, "READFILE": true, "WRITEFILE": true, "SP_CONFIGURE": true, "XP_CMDSHELL": true, "DBCC": true, "DATABASE": true, "VIEW": true, "WAITFOR": true, "SHUTDOWN": true, "KILL": true, "RECONFIGURE": true, "RANDOMBLOB": true, "ZEROBLOB": true}
+	for i, word := range words {
+		if word == "INTO" && words[0] == "SELECT" {
+			return false
+		}
+		if denied[word] {
+			return false
+		}
+		// SQL Server's three-part names can cross warehouse databases. Keep
+		// schema.table and alias.column, but reject database.schema.table.
+		if i+4 < len(words) && words[i+1] == "." && words[i+3] == "." && words[i+4] != "<QUOTED>" {
+			return false
+		}
+		if i+3 < len(words) && words[i+1] == "." && words[i+3] == "." {
+			return false
+		}
+	}
+	return true
+}
 
 func (s *Server) Serve(l net.Listener) error {
 	if !s.Plaintext && s.TLSConfig == nil {
@@ -130,6 +226,18 @@ func (s *Server) handle(conn net.Conn) error {
 	if err != nil || catalog == "" {
 		return s.reject(conn, "login failed: unknown warehouse")
 	}
+	if s.DBForDatabase != nil {
+		db, err := s.DBForDatabase(catalog)
+		if err != nil {
+			return s.reject(conn, "login failed: warehouse database unavailable")
+		}
+		ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+		err = db.PingContext(ctx)
+		cancel()
+		if err != nil {
+			return s.reject(conn, "login failed: warehouse database unavailable")
+		}
+	}
 	if err := WriteMessage(conn, PktTabular, concat(loginEnv(login.Database), loginAck(), fedAuthAck(), done(0, 0))); err != nil {
 		return err
 	}
@@ -155,7 +263,7 @@ func (s *Server) handle(conn net.Conn) error {
 			return s.reject(conn, "warehouse access expired")
 		}
 		query := sqlBatchQuery(data)
-		response := s.runQuery(query)
+		response := s.runQuery(catalog, query)
 		if err := WriteMessage(conn, PktTabular, response); err != nil {
 			return err
 		}
@@ -221,17 +329,33 @@ func sqlBatchQuery(data []byte) string {
 	return ucs2(data)
 }
 
-func (s *Server) runQuery(query string) []byte {
-	if s.DB == nil {
+func (s *Server) runQuery(catalog, query string) []byte {
+	db := s.DB
+	if s.DBForDatabase != nil {
+		var err error
+		db, err = s.DBForDatabase(catalog)
+		if err != nil {
+			return concat(errorToken(50000, "warehouse database unavailable"), done(2, 0))
+		}
+	}
+	if db == nil {
 		return concat(errorToken(50000, "SQL backend is unavailable"), done(2, 0))
 	}
 	query = strings.TrimSpace(query)
-	if len(query) > 4096 || !selectLiteral.MatchString(query) {
-		return concat(errorToken(50000, "only one read-only SELECT statement is supported"), done(2, 0))
+	if len(query) > 16*1024 || !safeStatement(query, s.AllowWrites) {
+		return concat(errorToken(50000, "statement is outside the local SQL policy"), done(2, 0))
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
 	defer cancel()
-	rows, err := s.DB.QueryContext(ctx, query)
+	if !strings.HasPrefix(strings.ToUpper(query), "SELECT") {
+		result, err := db.ExecContext(ctx, query)
+		if err != nil {
+			return concat(errorToken(50000, "statement failed"), done(2, 0))
+		}
+		count, _ := result.RowsAffected()
+		return done(0x10, uint64(max(count, 0)))
+	}
+	rows, err := db.QueryContext(ctx, query)
 	if err != nil {
 		return concat(errorToken(50000, "query failed"), done(2, 0))
 	}
@@ -243,18 +367,51 @@ func (s *Server) runQuery(query string) []byte {
 	if len(cols) > 128 {
 		return concat(errorToken(50000, "query returned too many columns"), done(2, 0))
 	}
-	values := make([]any, len(cols))
-	dest := make([]any, len(cols))
-	for i := range values {
-		dest[i] = &values[i]
-	}
-	// The accepted grammar projects only literals, so a successful query
-	// must yield exactly one row. Derive wire types from evaluated values.
-	if !rows.Next() || rows.Scan(dest...) != nil || rows.Next() || rows.Err() != nil {
-		return concat(errorToken(50000, "expected one literal row"), done(2, 0))
-	}
 	metadata := binary.LittleEndian.AppendUint16([]byte{0x81}, uint16(len(cols)))
-	row := []byte{0xd1}
+	valuesByRow := make([][]any, 0, 16)
+	total := len(metadata)
+	rowCount := 0
+	types := make([]any, len(cols))
+	wideInt := make([]bool, len(cols))
+	nullable := make([]bool, len(cols))
+	for rows.Next() {
+		if rowCount >= 1000 {
+			return concat(errorToken(50000, "query result exceeds 1000 rows"), done(2, 0))
+		}
+		values := make([]any, len(cols))
+		dest := make([]any, len(cols))
+		for i := range values {
+			dest[i] = &values[i]
+		}
+		if err := rows.Scan(dest...); err != nil {
+			return concat(errorToken(50000, "query result could not be read"), done(2, 0))
+		}
+		for i, value := range values {
+			if value == nil {
+				nullable[i] = true
+				continue
+			}
+			if types[i] == nil {
+				types[i] = value
+			} else if !compatibleSQLValues(types[i], value) {
+				return concat(errorToken(50000, "query returned mixed column types"), done(2, 0))
+			}
+			if iv, ok := value.(int64); ok && (iv < math.MinInt32 || iv > math.MaxInt32) {
+				wideInt[i] = true
+			}
+		}
+		for _, value := range values {
+			total += estimatedValueBytes(value)
+		}
+		if total > 4*1024*1024 {
+			return concat(errorToken(50000, "query result exceeds 4 MiB"), done(2, 0))
+		}
+		valuesByRow = append(valuesByRow, values)
+		rowCount++
+	}
+	if err := rows.Err(); err != nil {
+		return concat(errorToken(50000, "query result failed"), done(2, 0))
+	}
 	for i, name := range cols {
 		label := str2ucs2(name)
 		if len(label) > 256 {
@@ -262,42 +419,148 @@ func (s *Server) runQuery(query string) []byte {
 		}
 		metadata = binary.LittleEndian.AppendUint32(metadata, 0) // UserType
 		flags := uint16(0)
-		if values[i] == nil {
+		if nullable[i] || types[i] == nil {
 			flags = 1
 		}
 		metadata = binary.LittleEndian.AppendUint16(metadata, flags)
-		switch value := values[i].(type) {
+		switch types[i].(type) {
 		case int64:
-			if value >= math.MinInt32 && value <= math.MaxInt32 {
-				metadata = append(metadata, 0x38) // INT4
-				row = binary.LittleEndian.AppendUint32(row, uint32(value))
+			if wideInt[i] {
+				metadata = append(metadata, 0x26, 8)
 			} else {
-				metadata = append(metadata, 0x7f) // INT8
-				row = binary.LittleEndian.AppendUint64(row, uint64(value))
+				metadata = append(metadata, 0x26, 4)
 			}
 		case float64:
-			metadata = append(metadata, 0x3e) // FLT8
-			row = binary.LittleEndian.AppendUint64(row, math.Float64bits(value))
+			metadata = append(metadata, 0x6d, 8) // FLTN
 		case nil:
 			metadata = append(metadata, 0x26, 4) // nullable INT
-			row = append(row, 0)
+		case bool:
+			metadata = append(metadata, 0x68, 1) // nullable BITN
+		case []byte:
+			metadata = append(metadata, 0xa5)
+			metadata = binary.LittleEndian.AppendUint16(metadata, 8000)
 		case string:
-			encoded := str2ucs2(value)
-			if len(encoded) > 8000 {
-				return concat(errorToken(50000, "value exceeds NVARCHAR(4000)"), done(2, 0))
-			}
 			metadata = append(metadata, 0xe7)
 			metadata = binary.LittleEndian.AppendUint16(metadata, 8000)
 			metadata = append(metadata, defaultCollation...)
-			row = binary.LittleEndian.AppendUint16(row, uint16(len(encoded)))
-			row = append(row, encoded...)
+		case time.Time:
+			metadata = append(metadata, 0xe7)
+			metadata = binary.LittleEndian.AppendUint16(metadata, 8000)
+			metadata = append(metadata, defaultCollation...)
 		default:
 			return concat(errorToken(50000, "unsupported literal type"), done(2, 0))
 		}
 		metadata = append(metadata, byte(len(label)/2))
 		metadata = append(metadata, label...)
 	}
-	return concat(metadata, row, done(0x10, 1))
+	out := append([]byte(nil), metadata...)
+	for _, values := range valuesByRow {
+		row := []byte{0xd1}
+		for i, value := range values {
+			encoded, err := encodeValue(value, types[i], wideInt[i])
+			if err != nil {
+				return concat(errorToken(50000, "unsupported or oversized SQL value"), done(2, 0))
+			}
+			row = append(row, encoded...)
+		}
+		out = append(out, row...)
+	}
+	return concat(out, done(0x10, uint64(rowCount)))
+}
+
+func estimatedValueBytes(value any) int {
+	switch v := value.(type) {
+	case []byte:
+		return len(v)*2 + 2
+	case string:
+		return len(v)*2 + 2
+	case time.Time:
+		return len(str2ucs2(v.Format(time.RFC3339Nano))) + 2
+	default:
+		return 16
+	}
+}
+
+func compatibleSQLValues(a, b any) bool {
+	switch a.(type) {
+	case int64:
+		_, ok := b.(int64)
+		return ok
+	case float64:
+		_, ok := b.(float64)
+		return ok
+	case bool:
+		_, ok := b.(bool)
+		return ok
+	case []byte:
+		_, ok := b.([]byte)
+		return ok
+	case string, time.Time:
+		_, b1 := b.([]byte)
+		_, b2 := b.(string)
+		_, b3 := b.(time.Time)
+		return b1 || b2 || b3
+	default:
+		return false
+	}
+}
+
+func encodeValue(value, typ any, wideInt bool) ([]byte, error) {
+	if value == nil {
+		if typ == nil {
+			return []byte{0}, nil
+		}
+		switch typ.(type) {
+		case int64, float64, bool:
+			return []byte{0}, nil
+		default:
+			return []byte{0xff, 0xff}, nil
+		}
+	}
+	switch v := value.(type) {
+	case int64:
+		if _, ok := typ.(int64); !ok {
+			return nil, fmt.Errorf("type changed")
+		}
+		if !wideInt {
+			b := []byte{4}
+			return binary.LittleEndian.AppendUint32(b, uint32(v)), nil
+		}
+		b := []byte{8}
+		return binary.LittleEndian.AppendUint64(b, uint64(v)), nil
+	case float64:
+		if _, ok := typ.(float64); !ok {
+			return nil, fmt.Errorf("type changed")
+		}
+		return binary.LittleEndian.AppendUint64([]byte{8}, math.Float64bits(v)), nil
+	case bool:
+		if _, ok := typ.(bool); !ok {
+			return nil, fmt.Errorf("type changed")
+		}
+		if v {
+			return []byte{1, 1}, nil
+		}
+		return []byte{1, 0}, nil
+	case []byte:
+		if len(v) > 8000 {
+			return nil, fmt.Errorf("too long")
+		}
+		return append(binary.LittleEndian.AppendUint16(nil, uint16(len(v))), v...), nil
+	case string:
+		enc := str2ucs2(v)
+		if len(enc) > 8000 {
+			return nil, fmt.Errorf("too long")
+		}
+		return append(binary.LittleEndian.AppendUint16(nil, uint16(len(enc))), enc...), nil
+	case time.Time:
+		enc := str2ucs2(v.Format(time.RFC3339Nano))
+		if len(enc) > 8000 {
+			return nil, fmt.Errorf("too long")
+		}
+		return append(binary.LittleEndian.AppendUint16(nil, uint16(len(enc))), enc...), nil
+	default:
+		return nil, fmt.Errorf("unsupported type")
+	}
 }
 
 func str2ucs2(s string) []byte {

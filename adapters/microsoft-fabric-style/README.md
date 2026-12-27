@@ -70,15 +70,42 @@ To exercise the explicitly isolated plaintext path, add
 bound to loopback and accepts only clients that negotiate plaintext. The secure
 listener rejects clients that explicitly disable encryption.
 
-The SQL endpoint evaluates single `SELECT` expressions made from numeric,
-boolean, NULL and string literals, including aliases and multiple columns. For
-example, `SELECT 42 AS value` returns the evaluated integer value. It refuses
-table access, mutations, batches and other T-SQL. It does not execute warehouse
-definitions. Numeric values use INT, BIGINT or FLOAT according to the evaluated
-value. Strings use NVARCHAR. LOGIN7 accepts the GUID or display name of a live
-warehouse. Each statement rechecks the token and the original warehouse GUID,
-including on open connections. Deleted warehouses and snapshots are refused.
-Private link and guest tenant lookups return simulated metadata only.
+By default, the SQL endpoint accepts bounded, single-statement `SELECT` queries.
+It uses a separate in-memory database for each warehouse, drops that database
+when REST deletion removes the warehouse, and limits the service to 128 live
+warehouse databases. Each result is limited to 1,000 rows and 4 MiB. The
+database is empty until local table writes are explicitly enabled with
+`tds_allow_writes: true` in the Fabric service config.
+That setting permits ordinary table `CREATE`, `ALTER`, `DROP`, `INSERT`,
+`UPDATE`, and `DELETE` statements. Both modes reject batches, file access,
+connection changes, extension loading and cross-database references. Queries
+have a 3 second execution deadline and a 16 KiB input limit. Numeric, boolean,
+NULL and string values are returned with typed TDS metadata where supported.
+
+For broader T-SQL evaluation, a local SQL Server sidecar can be selected with
+these settings:
+
+```yaml
+config:
+  tds_allow_writes: true
+  tds_backend_disposable: true
+  tds_backend_warehouse_id: 00000000-0000-4000-8000-000000000001
+  tds_backend_dsn_env: STUNT_FABRIC_TDS_DSN
+```
+
+Set `STUNT_FABRIC_TDS_DSN` in the process environment to a pinned local
+`sqlserver://` DSN. It must use loopback TCP, target the configured warehouse
+GUID database, and authenticate with a least-privilege SQL login for that one
+pre-provisioned database. Stunt does not install, provision, or start SQL
+Server, create databases, or accept any license. The sidecar mode only exposes
+the configured warehouse ID; queries still reject database switching,
+cross-database references, batches and host file access. Keep the SQL login out
+of manifests and logs. A missing or unreachable sidecar fails closed.
+
+LOGIN7 accepts the GUID or display name of a live warehouse. Each statement
+rechecks the token and the original warehouse GUID, including on open
+connections. Deleted warehouses and snapshots are refused. Private link and
+guest tenant lookups return simulated metadata only.
 
 The PRELOGIN and LOGIN7 parsing behavior is adapted from the Apache-2.0
 licensed [fabric-emulator TDS package](https://github.com/calvinchengx/fabric-emulator);
@@ -90,7 +117,7 @@ StuntAPI code. See [the TDS notice](../../internal/tds/NOTICE).
 The [pinned Microsoft specifications](https://github.com/microsoft/fabric-rest-api-specs/tree/13c6764e0b2e213b8a3df5ce58b04bbff841aa56)
 supply the [route inventory](../../conformance/surfaces/microsoft-fabric-style.json).
 The [HTTP tests](../microsoft_fabric_style_test.go) exercise 30 of those 222
-method and path pairs. Run `go test ./adapters -run '^TestFabric'` at the repository root.
+method and path pairs. Run `env -u GOROOT go test ./adapters -run '^TestFabric'` at the repository root.
 
 | Specification and operations | Routes | HTTP test |
 | --- | ---: | --- |
@@ -105,6 +132,10 @@ method and path pairs. Run `go test ./adapters -run '^TestFabric'` at the reposi
 This covers all 21 Warehouse and five WarehouseSnapshot routes, plus four of
 196 Core routes. The remaining Core routes and other Fabric services are outside
 this simulator's scope. Route coverage does not imply full service behavior.
+The Go SQL Server driver is exercised against Stunt's TLS and plaintext TDS
+listeners. The sidecar DSN guards are tested, but the suite does not install or
+launch SQL Server; sidecar execution requires a separately provisioned local
+instance.
 
 ## Simulation details
 
@@ -119,7 +150,7 @@ this simulator's scope. Route coverage does not imply full service behavior.
   background jobs, timeouts, simulated failures or automatic throttling.
 - Definitions round-trip as inline Base64 parts in the submitted format.
   Empty warehouses return synthetic examples. The simulator does not compile
-  projects, convert formats, process `.platform` metadata or execute SQL.
+  projects, convert formats, process `.platform` metadata or execute warehouse definitions.
   Restoring a point replaces the saved definition only.
 - Snapshots store a parent ID and UTC timestamp. Delete snapshots before
   deleting their parent. Deletes are immediate even when `hardDelete` is absent.
