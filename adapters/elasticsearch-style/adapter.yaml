@@ -1,0 +1,26 @@
+id: elasticsearch-style
+name: "Elasticsearch bulk API-style receiver (unofficial)"
+version: "0.1.0"
+api:
+  name: "Elasticsearch Bulk API"
+  version: "current"
+real_hosts: []
+endpoints:
+  - route: /_bulk
+    method: POST
+    handler: scripts/bulk.star#on_bulk
+  - route: /_bulk
+    method: PUT
+    handler: scripts/bulk.star#on_bulk
+  - route: /{index}/_bulk
+    method: POST
+    handler: scripts/bulk.star#on_bulk
+  - route: /{index}/_bulk
+    method: PUT
+    handler: scripts/bulk.star#on_bulk
+  - route: /_stunt/ingested
+    method: GET
+    handler: scripts/bulk.star#on_list_documents
+resources:
+  - name: documents
+    kind: collection

@@ -40,6 +40,11 @@ The unbranded, generic adapter scaffold (`stunt adapter new`) is unaffected by t
 | `adapters/auth0-style` | an Auth0-style authentication API (OIDC discovery/authorize/token/userInfo, Management API v2 users + roles) | Collection + Starlark |
 | `adapters/sqs-style` | an Amazon SQS-style queue API (JSON protocol: queues, send/receive/delete, visibility timeout, batches) | Collection + Starlark |
 | `adapters/dynamodb-style` | an Amazon DynamoDB-style key-value API (JSON protocol: tables, typed items, Query/Scan with an expression subset) | Collection + Starlark |
+| `adapters/splunk-hec-style` | Splunk HEC JSON event ingestion | Collection + Starlark |
+| `adapters/datadog-logs-style` | Datadog Logs API v2 ingestion | Collection + Starlark |
+| `adapters/elasticsearch-style` | Elasticsearch Bulk API index/create requests | Collection + Starlark |
+| `adapters/opentelemetry-logs-style` | OTLP/HTTP JSON log exports | Collection + Starlark |
+| `adapters/azure-monitor-logs-style` | Azure Monitor Logs Ingestion API uploads to a DCR stream | Collection + Starlark |
 
 Each adapter is **broader than a minimal demo** but remains an MVP: enough endpoints to be a useful
 local stand-in and to exercise the stunt primitives end to end. See each adapter's own README.

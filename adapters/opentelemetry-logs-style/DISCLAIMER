@@ -1,0 +1,7 @@
+# DISCLAIMER
+
+This adapter is an independent local simulator. OpenTelemetry is a project of
+the Cloud Native Computing Foundation; this adapter is not affiliated with or
+endorsed by the CNCF or any OpenTelemetry vendor.
+
+It does not call an external collector and contains synthetic test data only.

@@ -1,0 +1,17 @@
+id: azure-monitor-logs-style
+name: "Azure Monitor Logs Ingestion API-style receiver (unofficial)"
+version: "0.1.0"
+api:
+  name: "Azure Monitor Logs Ingestion API"
+  version: "2023-01-01"
+real_hosts: [ingest.monitor.azure.com]
+endpoints:
+  - route: /dataCollectionRules/{ruleId}/streams/{stream}
+    method: POST
+    handler: scripts/ingestion.star#on_upload
+  - route: /_stunt/ingested
+    method: GET
+    handler: scripts/ingestion.star#on_list_events
+resources:
+  - name: events
+    kind: collection

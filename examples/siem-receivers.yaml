@@ -1,0 +1,21 @@
+version: 1
+network:
+  mode: port
+  base_port: 19100
+
+services:
+  azure-monitor-logs:
+    adapter: ../adapters/azure-monitor-logs-style
+    max_body_bytes: 8388608
+  datadog-logs:
+    adapter: ../adapters/datadog-logs-style
+    max_body_bytes: 8388608
+  elasticsearch:
+    adapter: ../adapters/elasticsearch-style
+    max_body_bytes: 8388608
+  opentelemetry-logs:
+    adapter: ../adapters/opentelemetry-logs-style
+    max_body_bytes: 8388608
+  splunk-hec:
+    adapter: ../adapters/splunk-hec-style
+    max_body_bytes: 8388608
