@@ -61,24 +61,32 @@ func startFabricTDS(name string, st *serviceState, svc manifest.Service, manifes
 	server := &tds.Server{TLSConfig: &tls.Config{Certificates: []tls.Certificate{cert}, MinVersion: tls.VersionTLS12}, Authenticate: func(token string) error {
 		return tds.VerifyEntra(token, tenant, client, "https://database.windows.net")
 	}, DB: db}
-	server.AuthorizeDatabase = func(database string) error {
+	server.ResolveDatabase = func(database string) (string, error) {
 		items, err := st.store.Collection("items")
 		if err != nil {
-			return fmt.Errorf("warehouse catalog unavailable: %w", err)
+			return "", fmt.Errorf("warehouse catalog unavailable: %w", err)
 		}
 		docs, err := items.List()
 		if err != nil {
-			return fmt.Errorf("warehouse catalog unavailable: %w", err)
+			return "", fmt.Errorf("warehouse catalog unavailable: %w", err)
 		}
+		var named string
 		for _, item := range docs {
 			if item["type"] != "Warehouse" {
 				continue
 			}
-			if item["displayName"] == database || item["id"] == database {
-				return nil
+			id, _ := item["id"].(string)
+			if id == database {
+				return id, nil
+			}
+			if item["displayName"] == database {
+				named = id
 			}
 		}
-		return fmt.Errorf("warehouse database %q was not found", database)
+		if named != "" {
+			return named, nil
+		}
+		return "", fmt.Errorf("unknown warehouse")
 	}
 	st.tdsAddr = ln.Addr().String()
 	listeners := []net.Listener{ln}
@@ -91,7 +99,7 @@ func startFabricTDS(name string, st *serviceState, svc manifest.Service, manifes
 			db.Close()
 			return nil, fmt.Errorf("listen for local plaintext TDS: %w", err)
 		}
-		serverPlain := &tds.Server{Plaintext: true, Authenticate: server.Authenticate, AuthorizeDatabase: server.AuthorizeDatabase, DB: db}
+		serverPlain := &tds.Server{Plaintext: true, Authenticate: server.Authenticate, ResolveDatabase: server.ResolveDatabase, DB: db}
 		st.tdsPlainAddr = plainLn.Addr().String()
 		listeners = append(listeners, plainLn)
 		servers = append(servers, serverPlain)

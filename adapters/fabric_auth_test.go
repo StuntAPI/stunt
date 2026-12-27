@@ -127,44 +127,61 @@ func testWarehouseDriver(t *testing.T, warehouses, root, restToken, sqlToken str
 	}
 	warehouse := request("POST", "", `{"displayName":"Sales"}`, 201)
 	path := "/" + warehouse.ID
-	connect := func(dsn, auth string) error {
+	ctx, cancel := context.WithTimeout(t.Context(), 20*time.Second)
+	defer cancel()
+	connect := func(dsn, auth string) (*sql.Conn, error) {
 		connector, err := mssql.NewAccessTokenConnector(dsn, func() (string, error) { return strings.TrimPrefix(auth, "Bearer "), nil })
 		if err != nil {
-			return err
+			return nil, err
 		}
 		db := sql.OpenDB(connector)
-		defer db.Close()
-		ctx, cancel := context.WithTimeout(t.Context(), 10*time.Second)
-		defer cancel()
-		var number int
+		t.Cleanup(func() { db.Close() })
+		conn, err := db.Conn(ctx)
+		if err != nil {
+			return nil, err
+		}
+		t.Cleanup(func() { conn.Close() })
+		return conn, nil
+	}
+	read := func(db *sql.Conn) error {
+		var number, large, fraction, missing any
 		var label string
-		if err := db.QueryRowContext(ctx, "SELECT 73 AS value, 'fixture' AS label").Scan(&number, &label); err != nil {
+		if err := db.QueryRowContext(ctx, "SELECT 73 AS value, 'fixture' AS label, 4294967296 AS large_value, 2.5 AS fraction, NULL AS missing").Scan(&number, &label, &large, &fraction, &missing); err != nil {
 			return err
 		}
-		if number != 73 || label != "fixture" {
+		if number != int64(73) || label != "fixture" || large != int64(4294967296) || fraction != 2.5 || missing != nil {
 			return errors.New("incorrect SQL row")
 		}
 		return nil
 	}
 	var listeners []string
+	var held []*sql.Conn
 	for _, suffix := range []string{"", "?transport=plaintext"} {
 		dsn := request("GET", path+"/connectionString"+suffix, "", 200).ConnectionString
 		if suffix == "" {
 			dsn += "certificate=" + filepath.Join(root, ".stunt", "ca", "ca.pem") + ";"
 		}
-		if err := connect(dsn, sqlToken); err != nil {
+		conn, err := connect(dsn, sqlToken)
+		if err != nil {
+			t.Fatal(err)
+		}
+		held = append(held, conn)
+		if err := read(conn); err != nil {
 			t.Fatalf("advertised listener failed: %v", err)
 		}
 		var refused mssql.Error
-		if err := connect(dsn, restToken); !errors.As(err, &refused) || refused.Number != 18456 {
+		if _, err := connect(dsn, restToken); !errors.As(err, &refused) || refused.Number != 18456 {
 			t.Fatal("expected SQL login refusal for REST token")
 		}
 		listeners = append(listeners, dsn)
 	}
 	request("DELETE", path, "", 200)
-	for _, dsn := range listeners {
+	for i, dsn := range listeners {
 		var refused mssql.Error
-		if err := connect(dsn, sqlToken); !errors.As(err, &refused) || refused.Number != 18456 {
+		if err := read(held[i]); !errors.As(err, &refused) || refused.Number != 18456 {
+			t.Fatal("deleted catalog still readable on original connection")
+		}
+		if _, err := connect(dsn, sqlToken); !errors.As(err, &refused) || refused.Number != 18456 {
 			t.Fatal("expected denial for deleted warehouse")
 		}
 	}

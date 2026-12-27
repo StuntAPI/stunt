@@ -16,7 +16,7 @@ def _items(req, kind):
     item, err = _lookup(req, kind)
     if err:
         return err
-    if req.method == "GET" and kind == "Warehouse":
+    if req.method in ("GET", "PATCH") and kind == "Warehouse":
         item["properties"]["connectionString"] = _connection_string(item["id"])
     if req.method == "DELETE":
         if req.query.get("hardDelete", "false").lower() not in ("true", "false"):
@@ -130,11 +130,16 @@ def on_connection_string(req):
     if link not in ("Workspace", "None") or (guest != None and not _guid(guest)):
         return _invalid("Invalid privateLinkType or guestTenantId.")
     transport = req.query.get("transport", "tls")
-    host = "localhost"
+    # Private link and guest tenants are metadata fixtures only. Do not
+    # direct them to a listener with a certificate for a different host.
     if link == "Workspace" or guest:
-        tenant_label = guest or "local"
-        host = ("private-" if link == "Workspace" else "guest-") + tenant_label + ".localhost"
-    connection = _connection_string(item["id"], transport, host)
+        if transport != "tls":
+            return _invalid("Plaintext is available only on the local endpoint.")
+        prefix = "private." if link == "Workspace" else ""
+        if guest:
+            prefix += guest + "."
+        return respond(200, {"connectionString": prefix + _CONNECTION})
+    connection = _connection_string(item["id"], transport)
     if connection == None:
         return _invalid("Use transport=tls, or enable tds_plaintext for a local plaintext connection.")
     return respond(200, {"connectionString": connection})

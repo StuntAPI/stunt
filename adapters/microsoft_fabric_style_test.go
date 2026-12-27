@@ -127,6 +127,10 @@ func TestFabricWarehouse(t *testing.T) {
 	if c := call("GET", id+"/connectionString", "", 200); c.ConnectionString != p.ConnectionString {
 		t.Fatalf("unexpected connection string: %s", c.ConnectionString)
 	}
+	call("GET", id+"/connectionString?transport=plaintext", "", 400)
+	if c := call("GET", id+"/connectionString?privateLinkType=Workspace", "", 200); c.ConnectionString != "private.local.datawarehouse.fabric.invalid" {
+		t.Fatal("expected metadata-only private endpoint")
+	}
 	if c := call("POST", path, `{"displayName":"sales"}`, 409); c.ErrorCode != "ItemDisplayNameAlreadyInUse" {
 		t.Fatal(c.ErrorCode)
 	}

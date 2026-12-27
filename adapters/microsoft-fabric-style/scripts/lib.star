@@ -6,7 +6,8 @@ def _new_id():
 
 _WORKSPACE = {"id": _uuid(1), "displayName": "Local analytics", "type": "Workspace", "description": ""}
 _CONNECTION = "local.datawarehouse.fabric.invalid"
-def _connection_string(database_id, transport = "tls", host = "localhost"):
+
+def _connection_string(database_id, transport = "tls"):
     if transport == "tls":
         address = fabric_tds_address()
         encryption = "Mandatory;TrustServerCertificate=False"
@@ -17,7 +18,7 @@ def _connection_string(database_id, transport = "tls", host = "localhost"):
         encryption = "disable"
     else:
         return None
-    return "Server=" + host + "," + address.split(":")[-1] + ";Database=" + database_id + ";Encrypt=" + encryption + ";"
+    return "Server=localhost," + address.split(":")[-1] + ";Database=" + database_id + ";Encrypt=" + encryption + ";"
 
 def _error(status, code, message):
     return respond(status, {"requestId": _new_id(), "errorCode": code, "message": message})

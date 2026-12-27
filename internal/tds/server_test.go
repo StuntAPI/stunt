@@ -42,15 +42,15 @@ func TestServerWithRealMSSQLDriver(t *testing.T) {
 			}
 			return nil
 		},
-		AuthorizeDatabase: func(database string) error {
+		ResolveDatabase: func(database string) (string, error) {
 			if database != "sales-id" {
-				return fmt.Errorf("unknown warehouse")
+				return "", fmt.Errorf("unknown warehouse")
 			}
-			return nil
+			return database, nil
 		},
 		DB: db,
 	}
-	plainServer := &Server{Plaintext: true, Authenticate: server.Authenticate, AuthorizeDatabase: server.AuthorizeDatabase, DB: db}
+	plainServer := &Server{Plaintext: true, Authenticate: server.Authenticate, ResolveDatabase: server.ResolveDatabase, DB: db}
 	ln, err := net.Listen("tcp4", "127.0.0.1:0")
 	if err != nil {
 		t.Fatal(err)

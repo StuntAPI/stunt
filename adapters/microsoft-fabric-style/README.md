@@ -61,8 +61,7 @@ warehouse `connectionString` route returns the current address and warehouse
 GUID, so fetch it after each `stunt up`. TDS accepts only an app token minted by
 the local Entra-style adapter for `https://database.windows.net/.default`.
 The default connection string requires TLS and verifies the local server
-certificate. The CA is written to `.stunt/ca/ca.pem`; trust it with `stunt trust`
-or add that PEM to the SQL driver's trust roots. Do not set
+certificate. Add `.stunt/ca/ca.pem` to the SQL driver's trust roots for this fixture. Do not set
 `TrustServerCertificate=True`.
 
 To exercise the explicitly isolated plaintext path, add
@@ -74,9 +73,12 @@ listener rejects clients that explicitly disable encryption.
 The SQL endpoint evaluates single `SELECT` expressions made from numeric,
 boolean, NULL and string literals, including aliases and multiple columns. For
 example, `SELECT 42 AS value` returns the evaluated integer value. It refuses
-table access, mutations, batches and other T-SQL; this endpoint does not execute
-warehouse definitions or expose the host filesystem. LOGIN7 must name a live
-Warehouse by its GUID. Deleted warehouses and snapshots are refused.
+table access, mutations, batches and other T-SQL. It does not execute warehouse
+definitions. Numeric values use INT, BIGINT or FLOAT according to the evaluated
+value. Strings use NVARCHAR. LOGIN7 accepts the GUID or display name of a live
+warehouse. Each statement rechecks the token and the original warehouse GUID,
+including on open connections. Deleted warehouses and snapshots are refused.
+Private link and guest tenant lookups return simulated metadata only.
 
 The PRELOGIN and LOGIN7 parsing behavior is adapted from the Apache-2.0
 licensed [fabric-emulator TDS package](https://github.com/calvinchengx/fabric-emulator);

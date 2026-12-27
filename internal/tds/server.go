@@ -8,6 +8,7 @@ import (
 	"encoding/binary"
 	"errors"
 	"fmt"
+	"math"
 	"net"
 	"regexp"
 	"strings"
@@ -17,14 +18,14 @@ import (
 )
 
 type Server struct {
-	TLSConfig         *tls.Config
-	Plaintext         bool
-	Authenticate      func(string) error
-	AuthorizeDatabase func(string) error
-	DB                *sql.DB
-	mu                sync.Mutex
-	conns             map[net.Conn]struct{}
-	closed            bool
+	TLSConfig       *tls.Config
+	Plaintext       bool
+	Authenticate    func(string) error
+	ResolveDatabase func(string) (string, error)
+	DB              *sql.DB
+	mu              sync.Mutex
+	conns           map[net.Conn]struct{}
+	closed          bool
 }
 
 var selectLiteral = regexp.MustCompile(`(?i)^select\s+(?:(?:[-+]?\d+(?:\.\d+)?|'(?:[^']|'')*'|NULL|TRUE|FALSE)(?:\s+AS\s+[A-Za-z_][A-Za-z0-9_]*)?)(?:\s*,\s*(?:[-+]?\d+(?:\.\d+)?|'(?:[^']|'')*'|NULL|TRUE|FALSE)(?:\s+AS\s+[A-Za-z_][A-Za-z0-9_]*)?)*\s*$`)
@@ -122,11 +123,12 @@ func (s *Server) handle(conn net.Conn) error {
 	if err := s.Authenticate(login.FedAuthToken); err != nil {
 		return s.reject(conn, "login failed: "+err.Error())
 	}
-	if login.Database == "" || s.AuthorizeDatabase == nil {
+	if login.Database == "" || s.ResolveDatabase == nil {
 		return s.reject(conn, "a known warehouse database is required")
 	}
-	if err := s.AuthorizeDatabase(login.Database); err != nil {
-		return s.reject(conn, err.Error())
+	catalog, err := s.ResolveDatabase(login.Database)
+	if err != nil || catalog == "" {
+		return s.reject(conn, "login failed: unknown warehouse")
 	}
 	if err := WriteMessage(conn, PktTabular, concat(loginEnv(login.Database), loginAck(), fedAuthAck(), done(0, 0))); err != nil {
 		return err
@@ -144,7 +146,13 @@ func (s *Server) handle(conn net.Conn) error {
 			continue
 		}
 		if typ != PktSQLBatch {
-			continue
+			return WriteMessage(conn, PktTabular, concat(errorToken(50000, "expected a SQL batch"), done(2, 0)))
+		}
+		// An open socket must not retain access after token expiry, deletion
+		// or replacement by another warehouse with the same display name.
+		current, err := s.ResolveDatabase(catalog)
+		if err != nil || current != catalog || s.Authenticate(login.FedAuthToken) != nil {
+			return s.reject(conn, "warehouse access expired")
 		}
 		query := sqlBatchQuery(data)
 		response := s.runQuery(query)
@@ -240,54 +248,56 @@ func (s *Server) runQuery(query string) []byte {
 	for i := range values {
 		dest[i] = &values[i]
 	}
-	out := []byte{0x81}
-	out = binary.LittleEndian.AppendUint16(out, uint16(len(cols)))
-	for _, name := range cols {
-		if len([]rune(name)) > 128 {
+	// The accepted grammar projects only literals, so a successful query
+	// must yield exactly one row. Derive wire types from evaluated values.
+	if !rows.Next() || rows.Scan(dest...) != nil || rows.Next() || rows.Err() != nil {
+		return concat(errorToken(50000, "expected one literal row"), done(2, 0))
+	}
+	metadata := binary.LittleEndian.AppendUint16([]byte{0x81}, uint16(len(cols)))
+	row := []byte{0xd1}
+	for i, name := range cols {
+		label := str2ucs2(name)
+		if len(label) > 256 {
 			return concat(errorToken(50000, "column name is too long"), done(2, 0))
 		}
-		out = binary.LittleEndian.AppendUint32(out, 0)
-		out = binary.LittleEndian.AppendUint16(out, 1)
-		out = append(out, 0xE7)
-		out = binary.LittleEndian.AppendUint16(out, 8000)
-		out = append(out, defaultCollation...)
-		u := str2ucs2(name)
-		out = append(out, byte(len(u)/2))
-		out = append(out, u...)
-	}
-	count := uint64(0)
-	for rows.Next() {
-		if count >= 1000 {
-			return concat(errorToken(50000, "query returned more than 1000 rows"), done(2, count))
+		metadata = binary.LittleEndian.AppendUint32(metadata, 0) // UserType
+		flags := uint16(0)
+		if values[i] == nil {
+			flags = 1
 		}
-		if err := rows.Scan(dest...); err != nil {
-			return concat(errorToken(50000, "query result decoding failed"), done(2, count))
-		}
-		out = append(out, 0xD1)
-		for _, v := range values {
-			if v == nil {
-				out = binary.LittleEndian.AppendUint16(out, 0xffff)
-				continue
-			}
-			var text string
-			if b, ok := v.([]byte); ok {
-				text = string(b)
+		metadata = binary.LittleEndian.AppendUint16(metadata, flags)
+		switch value := values[i].(type) {
+		case int64:
+			if value >= math.MinInt32 && value <= math.MaxInt32 {
+				metadata = append(metadata, 0x38) // INT4
+				row = binary.LittleEndian.AppendUint32(row, uint32(value))
 			} else {
-				text = fmt.Sprint(v)
+				metadata = append(metadata, 0x7f) // INT8
+				row = binary.LittleEndian.AppendUint64(row, uint64(value))
 			}
-			u := str2ucs2(text)
-			if len(u) > 8000 {
-				return concat(errorToken(50000, "a result value exceeds 4000 characters"), done(2, count))
+		case float64:
+			metadata = append(metadata, 0x3e) // FLT8
+			row = binary.LittleEndian.AppendUint64(row, math.Float64bits(value))
+		case nil:
+			metadata = append(metadata, 0x26, 4) // nullable INT
+			row = append(row, 0)
+		case string:
+			encoded := str2ucs2(value)
+			if len(encoded) > 8000 {
+				return concat(errorToken(50000, "value exceeds NVARCHAR(4000)"), done(2, 0))
 			}
-			out = binary.LittleEndian.AppendUint16(out, uint16(len(u)))
-			out = append(out, u...)
+			metadata = append(metadata, 0xe7)
+			metadata = binary.LittleEndian.AppendUint16(metadata, 8000)
+			metadata = append(metadata, defaultCollation...)
+			row = binary.LittleEndian.AppendUint16(row, uint16(len(encoded)))
+			row = append(row, encoded...)
+		default:
+			return concat(errorToken(50000, "unsupported literal type"), done(2, 0))
 		}
-		count++
+		metadata = append(metadata, byte(len(label)/2))
+		metadata = append(metadata, label...)
 	}
-	if err := rows.Err(); err != nil {
-		return concat(errorToken(50000, "query execution failed"), done(2, count))
-	}
-	return append(out, done(0x10, count)...)
+	return concat(metadata, row, done(0x10, 1))
 }
 
 func str2ucs2(s string) []byte {
