@@ -112,6 +112,7 @@ var committedRouteCountFloors = map[string]int{
 	"dropbox-style.json":               72,
 	"entra-id-style.json":              17531,
 	"fattureincloud-style.json":        123,
+	"microsoft-fabric-style.json":      222,
 	"microsoft-graph-style.json":       17531,
 	"onfido-style.json":                84,
 	"opensea-style.json":               139,

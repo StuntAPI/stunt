@@ -559,6 +559,7 @@ var surfaceSource = map[string]surfaceSpec{
 	"dropbox-style":               {Kind: "spec", Ref: "dropbox-style.json"},
 	"entra-id-style":              {Kind: "spec", Ref: "entra-id-style.json"},
 	"fattureincloud-style":        {Kind: "spec", Ref: "fattureincloud-style.json"},
+	"microsoft-fabric-style":      {Kind: "spec", Ref: "microsoft-fabric-style.json"},
 	"microsoft-graph-style":       {Kind: "spec", Ref: "microsoft-graph-style.json"},
 	"onfido-style":                {Kind: "spec", Ref: "onfido-style.json"},
 	"opensea-style":               {Kind: "spec", Ref: "opensea-style.json"},

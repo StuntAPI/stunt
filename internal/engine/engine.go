@@ -98,9 +98,11 @@ type serviceState struct {
 	emitter   *events.Emitter
 	builtins  sk.StringDict
 
-	mu        sync.Mutex
-	vms       map[string]*starlark.VM // script path → VM (loaded once)
-	gqlSchema any                     // *graphqlSchemaCache (parsed schema cache)
+	mu           sync.Mutex
+	vms          map[string]*starlark.VM // script path → VM (loaded once)
+	gqlSchema    any                     // *graphqlSchemaCache (parsed schema cache)
+	tdsAddr      string
+	tdsPlainAddr string
 
 	handlerLocks *keyedMutex // per concurrency_key serialization for handler Calls
 }
@@ -597,6 +599,9 @@ func (e *Engine) serviceHandler(name string, svc manifest.Service) http.Handler 
 		applyDecision(w, r, d)
 	})
 
+	if st != nil && st.adapter != nil && st.adapter.ID == "microsoft-fabric-style" {
+		handler = fabricRESTAuth(svc.Config, handler)
+	}
 	if e.logger != nil {
 		return requestLogger(name, e.logger)(handler)
 	}

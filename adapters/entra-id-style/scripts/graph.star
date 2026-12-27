@@ -30,15 +30,23 @@ def on_me(req):
         "preferredLanguage": "en-US",
     })
 
-# on_list_users returns all users in the directory.
-# GET /v1.0/users (Bearer)
+# Tenant sign-ins reuse a stable profile. Include it once alongside the
+# users created through Graph in the same directory.
+def _directory_users(principal):
+    tenant = principal.get("tenant", "common")
+    docs = [u for u in store_collection("users").list() if u.get("tenant", "common") == tenant]
+    if tenant != "common":
+        profile = _user_entity(principal)
+        profile["id"] = principal["user_id"]
+        docs.insert(0, profile)
+    return docs
+
 def on_list_users(req):
-    _, err = _require_bearer(req)
+    principal, err = _require_bearer(req)
     if err != None:
         return err
 
-    uc = store_collection("users")
-    docs = uc.list()
+    docs = _directory_users(principal)
     page, next_link = _list_page(req, docs, "/v1.0/users")
     if page == None:
         return respond(400, {"error": {"code": "BadRequest", "message": "Invalid skiptoken.", "innerError": {}}})
@@ -71,6 +79,7 @@ def on_create_user(req):
     display = body.get("displayName", "New User " + str(seq))
 
     user_doc = {
+        "tenant": user.get("tenant", "common"),
         "id": uid,
         "displayName": display,
         "givenName": body.get("givenName", ""),
@@ -97,20 +106,17 @@ def on_create_user(req):
 # on_get_user returns a specific user by id or UPN.
 # GET /v1.0/users/{id} (Bearer)
 def on_get_user(req):
-    _, err = _require_bearer(req)
+    principal, err = _require_bearer(req)
     if err != None:
         return err
 
     user_id = req["params"].get("id", "")
-    uc = store_collection("users")
-    doc = uc.get(user_id)
-
-    # Try by UPN if not found by id.
-    if doc == None:
-        docs = uc.list()
-        for d in docs:
-            if d.get("userPrincipalName", "") == user_id:
-                doc = d
+    doc = store_collection("users").get(user_id)
+    if doc == None or doc.get("tenant", "common") != principal.get("tenant", "common"):
+        doc = None
+        for user in _directory_users(principal):
+            if user_id in [user["id"], user.get("userPrincipalName")]:
+                doc = user
                 break
 
     if doc == None:

@@ -29,9 +29,9 @@ same as *no client existing*.
 
 **Version annotations.** A version with no annotation is an exact `go.mod` entry, so a run reproduces from it. *(floor)* marks a declared *minimum* — the npm caret range in `package.json` — so the version actually exercised may be higher than the one printed. Prefer a pinned version when you need to reproduce a run exactly.
 
-**99 adapters** — 2 SDK+VM, 34 SDK-only, 59 VM-only, 4 boot-tier.
+**100 adapters** — 2 SDK+VM, 34 SDK-only, 60 VM-only, 4 boot-tier.
 
-**45 adapters carry derived provider-surface coverage**: their real-API route totals come from the route tables embedded in the pinned official SDKs (Google Discovery docs inside `google-api-go-client`; generated tables inside the Node clients) or from official specs vendored under `conformance/surfaces/` (refreshed by `just surfaces-fetch`) — mechanical and network-free at generation time. For those rows the derived not-implemented list supplements the curated Missing column; adapters without one have no trustworthy machine-readable surface and stay fully curated.
+**46 adapters carry derived provider-surface coverage**: their real-API route totals come from the route tables embedded in the pinned official SDKs (Google Discovery docs inside `google-api-go-client`; generated tables inside the Node clients) or from official specs vendored under `conformance/surfaces/` (refreshed by `just surfaces-fetch`) — mechanical and network-free at generation time. For those rows the derived not-implemented list supplements the curated Missing column; adapters without one have no trustworthy machine-readable surface and stay fully curated.
 
 Behavior columns come in two kinds: **verified** (an official SDK was driven against the adapter and the check passed — the Behaviors counts in the matrix above) and **derived** (static analysis of the handler scripts — every adapter's *Derived behavior tags* block below says what the code does, not that a client confirmed it).
 
@@ -66,7 +66,7 @@ Behavior columns come in two kinds: **verified** (an official SDK was driven aga
 | [dynamodb-style](adapters/dynamodb-style/) | Amazon DynamoDB API `2012-08-10` | 1 | SDK + VM | aws-sdk-go-v2 @ v1.47.1 | 8 | [8](#dynamodb-style) | [5](#dynamodb-style) |
 | [echo-style](adapters/echo-style/) | gRPC echo demo `1.0` | 0 (+1 ws) | boot | — | — | — | — |
 | [emailoctopus-style](adapters/emailoctopus-style/) | EmailOctopus API `2.0.0` | 21 | VM | — | — | [2](#emailoctopus-style) | [3](#emailoctopus-style) |
-| [entra-id-style](adapters/entra-id-style/) | Microsoft Graph / Entra ID `v1.0` | 10 | SDK | microsoft-graph-client @ 3.0.7 (floor) | 9 | [8](#entra-id-style) | [3](#entra-id-style) |
+| [entra-id-style](adapters/entra-id-style/) | Microsoft Graph / Entra ID `v1.0` | 14 | SDK | microsoft-graph-client @ 3.0.7 (floor) | 9 | [8](#entra-id-style) | [3](#entra-id-style) |
 | [erc4337-style](adapters/erc4337-style/) | ERC-4337 Bundler RPC `0.7` | 2 | VM | — | — | [5](#erc4337-style) | [6](#erc4337-style) |
 | [escrow-style](adapters/escrow-style/) | Escrow.com API `2017-09-01` | 9 | VM | — | — | [3](#escrow-style) | [4](#escrow-style) |
 | [eth-jsonrpc-style](adapters/eth-jsonrpc-style/) | Ethereum JSON-RPC `1.0` | 1 | SDK | go-ethereum @ v1.17.7 | 5 | [5](#eth-jsonrpc-style) | [4](#eth-jsonrpc-style) |
@@ -94,6 +94,7 @@ Behavior columns come in two kinds: **verified** (an official SDK was driven aga
 | [linkedin-style](adapters/linkedin-style/) | LinkedIn API `v2` | 8 | VM | — | — | [4](#linkedin-style) | [3](#linkedin-style) |
 | [llm-style](adapters/llm-style/) | OpenAI API + Anthropic API `OpenAI v1 / Anthropic v1` | 3 | SDK | anthropic-node @ 1.17.0 (floor)<br>openai-node @ 7.5.0 (floor) | 4 | [3](#llm-style) | [3](#llm-style) |
 | [marketo-style](adapters/marketo-style/) | Marketo Engage REST API `1.0` | 21 | VM | — | — | [5](#marketo-style) | [3](#marketo-style) |
+| [microsoft-fabric-style](adapters/microsoft-fabric-style/) | Microsoft Fabric `v1` | 30 | VM | — | — | [2](#microsoft-fabric-style) | [2](#microsoft-fabric-style) |
 | [microsoft-graph-style](adapters/microsoft-graph-style/) | Microsoft Graph API `v1.0` | 55 | SDK | microsoft-graph-client @ 3.0.7 (floor) | 10 | [8](#microsoft-graph-style) | [6](#microsoft-graph-style) |
 | [netsuite-style](adapters/netsuite-style/) | NetSuite SuiteTalk REST API `1.0` | 9 | VM | — | — | [4](#netsuite-style) | [3](#netsuite-style) |
 | [oneinch-style](adapters/oneinch-style/) | 1inch Aggregation Protocol API `v6.0` | 5 | VM | — | — | [3](#oneinch-style) | [4](#oneinch-style) |
@@ -1224,6 +1225,18 @@ Named by their `// =====` section markers.
 - get by id round-trips the fields
 - createOrUpdate dedupes by email in place
 - batchSize/nextPageToken paging walks leads without overlap
+
+**microsoft-fabric-style**
+
+- Bearer gate, workspace discovery and unknown workspace
+- Warehouse create, read, rename, connection string and delete
+- Warehouse folder filters and continuation links
+- Snapshot parent validation, point-in-time update and deletion
+- Asynchronous creation, polling, result retries and unknown operations
+- Warehouse definitions preserve inline parts and reject malformed replacements
+- Restore points are scoped to a warehouse and restore its saved definition
+- Workspace connection mode and custom SQL pool allocation
+- Per-warehouse SQL audit settings and action groups
 
 **netsuite-style**
 
@@ -3992,7 +4005,7 @@ behavior notes live in each adapter's README.
 
 ### entra-id-style
 
-**Covered** — 10 routes
+**Covered** — 14 routes
 
 <details><summary>Routes</summary>
 
@@ -4001,6 +4014,10 @@ behavior notes live in each adapter's README.
 | GET | `/common/oauth2/v2.0/authorize` |
 | POST | `/common/oauth2/v2.0/token` |
 | GET | `/common/discovery/v2.0/keys` |
+| GET | `/{tenant}/v2.0/.well-known/openid-configuration` |
+| GET | `/{tenant}/oauth2/v2.0/authorize` |
+| POST | `/{tenant}/oauth2/v2.0/token` |
+| GET | `/{tenant}/discovery/v2.0/keys` |
 | GET | `/v1.0/me/photos/{size}/$value` |
 | GET | `/v1.0/me` |
 | GET | `/v1.0/users` |
@@ -4078,7 +4095,7 @@ behavior notes live in each adapter's README.
 - No groups, members, or memberOf endpoints (/v1.0/groups)
 - No directory roles, role assignments, or organization endpoints
 - No B2B invitations (POST /invitations) or guest users
-- No client-credentials or device-code token grant support
+- No device-code grant. Tenant client credentials support only SQL and Fabric REST .default scopes.
 - No signInLogs, audit logs, or user activities
 
 **Deviations** (3)
@@ -4089,9 +4106,13 @@ behavior notes live in each adapter's README.
 
 <details><summary>Derived behavior tags (static — from scripts/*.star, not SDK-verified)</summary>
 
-- `GET` `/common/oauth2/v2.0/authorize` — query, stateful, errors
-- `POST` `/common/oauth2/v2.0/token` — body, stateful, errors, clock
+- `GET` `/common/oauth2/v2.0/authorize` — query, params, stateful, errors, clock
+- `POST` `/common/oauth2/v2.0/token` — body, params, stateful, errors, clock
 - `GET` `/common/discovery/v2.0/keys` — —
+- `GET` `/{tenant}/v2.0/.well-known/openid-configuration` — params
+- `GET` `/{tenant}/oauth2/v2.0/authorize` — query, params, stateful, errors, clock
+- `POST` `/{tenant}/oauth2/v2.0/token` — body, params, stateful, errors, clock
+- `GET` `/{tenant}/discovery/v2.0/keys` — —
 - `GET` `/v1.0/me/photos/{size}/$value` — auth, stateful, errors, clock
 - `GET` `/v1.0/me` — auth, stateful, clock
 - `GET` `/v1.0/users` — query, auth, stateful, paginate, errors, clock
@@ -6220,6 +6241,151 @@ behavior notes live in each adapter's README.
 - `GET` `/bulk/v1/leads/export/{exportId}/file.json` — query, params, auth, stateful, webhooks, errors, clock
 - `POST` `/bulk/v1/leads/export/{exportId}/cancel` — query, params, auth, stateful, webhooks, errors, clock
 - `POST` `/bulk/v1/leads/export/{exportId}/cancel.json` — query, params, auth, stateful, webhooks, errors, clock
+
+</details>
+
+### microsoft-fabric-style
+
+**Covered** — 30 routes
+
+<details><summary>Routes</summary>
+
+| Method | Route |
+|---|---|
+| GET | `/v1/operations/{operationId}` |
+| GET | `/v1/operations/{operationId}/result` |
+| GET | `/v1/workspaces` |
+| GET | `/v1/workspaces/{workspaceId}` |
+| GET | `/v1/workspaces/{workspaceId}/warehouses` |
+| POST | `/v1/workspaces/{workspaceId}/warehouses` |
+| GET | `/v1/workspaces/{workspaceId}/warehouses/settings` |
+| POST | `/v1/workspaces/{workspaceId}/warehouses/settings/setConnectionMode` |
+| GET | `/v1/workspaces/{workspaceId}/warehouses/sqlPoolsConfiguration` |
+| PATCH | `/v1/workspaces/{workspaceId}/warehouses/sqlPoolsConfiguration` |
+| PATCH | `/v1/workspaces/{workspaceId}/warehouses/{itemId}/settings/sqlAudit` |
+| GET | `/v1/workspaces/{workspaceId}/warehouses/{itemId}/settings/sqlAudit` |
+| POST | `/v1/workspaces/{workspaceId}/warehouses/{itemId}/settings/sqlAudit/setAuditActionsAndGroups` |
+| GET | `/v1/workspaces/{workspaceId}/warehouses/{warehouseId}` |
+| PATCH | `/v1/workspaces/{workspaceId}/warehouses/{warehouseId}` |
+| DELETE | `/v1/workspaces/{workspaceId}/warehouses/{warehouseId}` |
+| GET | `/v1/workspaces/{workspaceId}/warehouses/{warehouseId}/connectionString` |
+| POST | `/v1/workspaces/{workspaceId}/warehouses/{warehouseId}/getDefinition` |
+| GET | `/v1/workspaces/{workspaceId}/warehouses/{warehouseId}/restorePoints` |
+| POST | `/v1/workspaces/{workspaceId}/warehouses/{warehouseId}/restorePoints` |
+| GET | `/v1/workspaces/{workspaceId}/warehouses/{warehouseId}/restorePoints/{restorePointId}` |
+| DELETE | `/v1/workspaces/{workspaceId}/warehouses/{warehouseId}/restorePoints/{restorePointId}` |
+| PATCH | `/v1/workspaces/{workspaceId}/warehouses/{warehouseId}/restorePoints/{restorePointId}` |
+| POST | `/v1/workspaces/{workspaceId}/warehouses/{warehouseId}/restorePoints/{restorePointId}/restore` |
+| POST | `/v1/workspaces/{workspaceId}/warehouses/{warehouseId}/updateDefinition` |
+| GET | `/v1/workspaces/{workspaceId}/warehouseSnapshots` |
+| POST | `/v1/workspaces/{workspaceId}/warehouseSnapshots` |
+| GET | `/v1/workspaces/{workspaceId}/warehouseSnapshots/{warehouseSnapshotId}` |
+| PATCH | `/v1/workspaces/{workspaceId}/warehouseSnapshots/{warehouseSnapshotId}` |
+| DELETE | `/v1/workspaces/{workspaceId}/warehouseSnapshots/{warehouseSnapshotId}` |
+
+</details>
+
+**Provider surface** — derived from spec Microsoft Fabric Warehouse, WarehouseSnapshot and Core @ v1, v1, v1: 222 real routes · 30 covered · 13% · 192 not implemented
+
+<details><summary>not implemented (192)</summary>
+
+- `GET` `/v1/capacities`
+- `GET` `/v1/capacities/{capacityId}`
+- `GET` `/v1/capacities/{capacityId}/overageConfiguration`
+- `PATCH` `/v1/capacities/{capacityId}/overageConfiguration`
+- `GET` `/v1/capacities/{capacityId}/surgeProtection`
+- `PATCH` `/v1/capacities/{capacityId}/surgeProtection`
+- `GET` `/v1/capacities/{capacityId}/surgeProtection/actorAutoDetectionRules`
+- `POST` `/v1/capacities/{capacityId}/surgeProtection/actorAutoDetectionRules`
+- `DELETE` `/v1/capacities/{capacityId}/surgeProtection/actorAutoDetectionRules/{actorAutoDetectionRuleId}`
+- `GET` `/v1/capacities/{capacityId}/surgeProtection/actorAutoDetectionRules/{actorAutoDetectionRuleId}`
+- `PATCH` `/v1/capacities/{capacityId}/surgeProtection/actorAutoDetectionRules/{actorAutoDetectionRuleId}`
+- `GET` `/v1/capacities/{capacityId}/surgeProtection/blockedActors`
+- `POST` `/v1/capacities/{capacityId}/surgeProtection/blockedActors`
+- `DELETE` `/v1/capacities/{capacityId}/surgeProtection/blockedActors/{blockedActorId}`
+- `GET` `/v1/capacities/{capacityId}/surgeProtection/blockedActors/{blockedActorId}`
+- `PATCH` `/v1/capacities/{capacityId}/surgeProtection/blockedActors/{blockedActorId}`
+- `GET` `/v1/capacities/{capacityId}/surgeProtection/missionCriticalActors`
+- `POST` `/v1/capacities/{capacityId}/surgeProtection/missionCriticalActors`
+- `DELETE` `/v1/capacities/{capacityId}/surgeProtection/missionCriticalActors/{missionCriticalActorId}`
+- `GET` `/v1/capacities/{capacityId}/surgeProtection/missionCriticalActors/{missionCriticalActorId}`
+- `POST` `/v1/catalog/search`
+- `GET` `/v1/connections`
+- `POST` `/v1/connections`
+- `GET` `/v1/connections/supportedConnectionTypes`
+- `DELETE` `/v1/connections/{connectionId}`
+- `GET` `/v1/connections/{connectionId}`
+- `PATCH` `/v1/connections/{connectionId}`
+- `GET` `/v1/connections/{connectionId}/roleAssignments`
+- `POST` `/v1/connections/{connectionId}/roleAssignments`
+- `DELETE` `/v1/connections/{connectionId}/roleAssignments/{connectionRoleAssignmentId}`
+- `GET` `/v1/connections/{connectionId}/roleAssignments/{connectionRoleAssignmentId}`
+- `PATCH` `/v1/connections/{connectionId}/roleAssignments/{connectionRoleAssignmentId}`
+- `POST` `/v1/connections/{connectionId}/testConnection`
+- `GET` `/v1/deploymentPipelines`
+- `POST` `/v1/deploymentPipelines`
+- `DELETE` `/v1/deploymentPipelines/{deploymentPipelineId}`
+- `GET` `/v1/deploymentPipelines/{deploymentPipelineId}`
+- `PATCH` `/v1/deploymentPipelines/{deploymentPipelineId}`
+- `POST` `/v1/deploymentPipelines/{deploymentPipelineId}/deploy`
+- `GET` `/v1/deploymentPipelines/{deploymentPipelineId}/operations`
+- `GET` `/v1/deploymentPipelines/{deploymentPipelineId}/operations/{operationId}`
+- `GET` `/v1/deploymentPipelines/{deploymentPipelineId}/roleAssignments`
+- `POST` `/v1/deploymentPipelines/{deploymentPipelineId}/roleAssignments`
+- `DELETE` `/v1/deploymentPipelines/{deploymentPipelineId}/roleAssignments/{principalId}`
+- `GET` `/v1/deploymentPipelines/{deploymentPipelineId}/stages`
+- `GET` `/v1/deploymentPipelines/{deploymentPipelineId}/stages/{stageId}`
+- `PATCH` `/v1/deploymentPipelines/{deploymentPipelineId}/stages/{stageId}`
+- `POST` `/v1/deploymentPipelines/{deploymentPipelineId}/stages/{stageId}/assignWorkspace`
+- `GET` `/v1/deploymentPipelines/{deploymentPipelineId}/stages/{stageId}/items`
+- `POST` `/v1/deploymentPipelines/{deploymentPipelineId}/stages/{stageId}/unassignWorkspace`
+… and 142 more
+
+
+</details>
+
+**Missing** (2)
+
+- No SQL endpoint, TDS, OneLake data, actual provisioning or query execution.
+- Core operations outside workspace discovery and operation polling are out of scope.
+
+**Deviations** (2)
+
+- One synthetic workspace. Bearer presence is checked without validating tenant permissions or token audience.
+- Connection strings are placeholders. The async profile simulates polling without running background jobs.
+
+<details><summary>Derived behavior tags (static — from scripts/*.star, not SDK-verified)</summary>
+
+- `GET` `/v1/operations/{operationId}` — params, stateful, clock
+- `GET` `/v1/operations/{operationId}/result` — params, stateful, clock
+- `GET` `/v1/workspaces` — query, params, stateful, paginate
+- `GET` `/v1/workspaces/{workspaceId}` — query, params, stateful, paginate
+- `GET` `/v1/workspaces/{workspaceId}/warehouses` — body, query, params, stateful, paginate, clock
+- `POST` `/v1/workspaces/{workspaceId}/warehouses` — body, query, params, stateful, paginate, clock
+- `GET` `/v1/workspaces/{workspaceId}/warehouses/settings` — body, params, stateful
+- `POST` `/v1/workspaces/{workspaceId}/warehouses/settings/setConnectionMode` — body, params, stateful
+- `GET` `/v1/workspaces/{workspaceId}/warehouses/sqlPoolsConfiguration` — body, params, stateful
+- `PATCH` `/v1/workspaces/{workspaceId}/warehouses/sqlPoolsConfiguration` — body, params, stateful
+- `PATCH` `/v1/workspaces/{workspaceId}/warehouses/{itemId}/settings/sqlAudit` — body, params, stateful
+- `GET` `/v1/workspaces/{workspaceId}/warehouses/{itemId}/settings/sqlAudit` — body, params, stateful
+- `POST` `/v1/workspaces/{workspaceId}/warehouses/{itemId}/settings/sqlAudit/setAuditActionsAndGroups` — body, params, stateful
+- `GET` `/v1/workspaces/{workspaceId}/warehouses/{warehouseId}` — body, query, params, stateful, paginate, clock
+- `PATCH` `/v1/workspaces/{workspaceId}/warehouses/{warehouseId}` — body, query, params, stateful, paginate, clock
+- `DELETE` `/v1/workspaces/{workspaceId}/warehouses/{warehouseId}` — body, query, params, stateful, paginate, clock
+- `GET` `/v1/workspaces/{workspaceId}/warehouses/{warehouseId}/connectionString` — query, params, stateful
+- `POST` `/v1/workspaces/{workspaceId}/warehouses/{warehouseId}/getDefinition` — body, query, params, stateful, clock
+- `GET` `/v1/workspaces/{workspaceId}/warehouses/{warehouseId}/restorePoints` — body, query, params, stateful, paginate, clock
+- `POST` `/v1/workspaces/{workspaceId}/warehouses/{warehouseId}/restorePoints` — body, query, params, stateful, paginate, clock
+- `GET` `/v1/workspaces/{workspaceId}/warehouses/{warehouseId}/restorePoints/{restorePointId}` — body, query, params, stateful, paginate, clock
+- `DELETE` `/v1/workspaces/{workspaceId}/warehouses/{warehouseId}/restorePoints/{restorePointId}` — body, query, params, stateful, paginate, clock
+- `PATCH` `/v1/workspaces/{workspaceId}/warehouses/{warehouseId}/restorePoints/{restorePointId}` — body, query, params, stateful, paginate, clock
+- `POST` `/v1/workspaces/{workspaceId}/warehouses/{warehouseId}/restorePoints/{restorePointId}/restore` — body, query, params, stateful, paginate, clock
+- `POST` `/v1/workspaces/{workspaceId}/warehouses/{warehouseId}/updateDefinition` — body, query, params, stateful, clock
+- `GET` `/v1/workspaces/{workspaceId}/warehouseSnapshots` — body, query, params, stateful, paginate, clock
+- `POST` `/v1/workspaces/{workspaceId}/warehouseSnapshots` — body, query, params, stateful, paginate, clock
+- `GET` `/v1/workspaces/{workspaceId}/warehouseSnapshots/{warehouseSnapshotId}` — body, query, params, stateful, paginate, clock
+- `PATCH` `/v1/workspaces/{workspaceId}/warehouseSnapshots/{warehouseSnapshotId}` — body, query, params, stateful, paginate, clock
+- `DELETE` `/v1/workspaces/{workspaceId}/warehouseSnapshots/{warehouseSnapshotId}` — body, query, params, stateful, paginate, clock
 
 </details>
 

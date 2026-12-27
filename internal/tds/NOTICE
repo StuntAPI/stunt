@@ -1,0 +1,5 @@
+This package adapts PRELOGIN and LOGIN7 parsing behavior from the Apache-2.0
+licensed `internal/tds` package in fabric-emulator
+(https://github.com/calvinchengx/fabric-emulator). The TDS framing, TLS
+termination, synthetic SQL backend, and token validation in this package are
+StuntAPI contributions. See the repository LICENSE for Apache License 2.0.
